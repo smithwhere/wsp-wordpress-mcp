@@ -31,7 +31,8 @@ class WSP_MCP_Server {
 
 	/** Boot: register tools and the REST route. */
 	public static function init() {
-		wsp_mcp_register_native_tools();
+		// On init, not plugins_loaded: tool descriptions are translatable strings.
+		add_action( 'init', 'wsp_mcp_register_native_tools', 20 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
 		// Discards any stray output another active plugin/theme printed during
 		// this request (see includes/response-guard.php) the instant before WP
@@ -115,7 +116,7 @@ class WSP_MCP_Server {
 
 		if ( 'GET' === $method ) {
 			// SSE not hosted here; tell clients to use POST (spec-compliant 405).
-			$resp = self::rpc_error( null, -32600, 'Use HTTP POST for MCP communication.', 405 );
+			$resp = self::rpc_error( null, -32600, __( 'Use HTTP POST for MCP communication.', 'wsp-mcp-ai-agents-connector' ), 405 );
 			$resp->header( 'Allow', 'POST, DELETE, OPTIONS' );
 			return $resp;
 		}
@@ -131,7 +132,7 @@ class WSP_MCP_Server {
 	private static function handle_post( WP_REST_Request $request ) {
 		$body = $request->get_json_params();
 		if ( ! is_array( $body ) || ! isset( $body['jsonrpc'] ) || '2.0' !== $body['jsonrpc'] ) {
-			return self::rpc_error( null, -32600, 'Invalid JSON-RPC request.', 400 );
+			return self::rpc_error( null, -32600, __( 'Invalid JSON-RPC request.', 'wsp-mcp-ai-agents-connector' ), 400 );
 		}
 
 		$rpc_method = isset( $body['method'] ) ? $body['method'] : '';
@@ -171,13 +172,13 @@ class WSP_MCP_Server {
 			case 'resources/read':
 				$content = wsp_mcp_context_read_resource( isset( $params['uri'] ) && is_string( $params['uri'] ) ? $params['uri'] : '' );
 				if ( null === $content ) {
-					return self::rpc_error( $id, -32002, 'Resource not found.', 200 );
+					return self::rpc_error( $id, -32002, __( 'Resource not found.', 'wsp-mcp-ai-agents-connector' ), 200 );
 				}
 				return self::rpc_result( $id, array( 'contents' => array( $content ) ) );
 			case 'prompts/list':
 				return self::rpc_result( $id, array( 'prompts' => array() ) );
 			default:
-				return self::rpc_error( $id, -32601, 'Method not found: ' . $rpc_method, 200 );
+				return self::rpc_error( $id, -32601, sprintf( /* translators: 1: value. */ __( 'Method not found: %s', 'wsp-mcp-ai-agents-connector' ), $rpc_method ), 200 );
 		}
 	}
 
@@ -235,29 +236,31 @@ class WSP_MCP_Server {
 
 		$enabled = self::enabled_tools();
 		if ( ! isset( $enabled[ $name ] ) ) {
-			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, 'Unknown or disabled tool.', self::elapsed_ms( $start ), '' );
-			return self::rpc_error( $id, -32602, 'Unknown or disabled tool: ' . $name, 200 );
+			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, __( 'Unknown or disabled tool.', 'wsp-mcp-ai-agents-connector' ), self::elapsed_ms( $start ), '' );
+			return self::rpc_error( $id, -32602, sprintf( /* translators: 1: value. */ __( 'Unknown or disabled tool: %s', 'wsp-mcp-ai-agents-connector' ), $name ), 200 );
 		}
 		$spec     = $enabled[ $name ];
 		$category = self::tool_category( $spec );
 
 		$cap = WSP_MCP_Auth::require_cap( $spec['capability'] );
 		if ( is_wp_error( $cap ) ) {
-			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_DENIED, $cap->get_error_message(), self::elapsed_ms( $start ), $category );
-			return self::tool_text( $id, 'Error: ' . $cap->get_error_message(), true );
+			$cap_message = $cap->get_error_message();
+			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_DENIED, $cap_message, self::elapsed_ms( $start ), $category );
+			return self::tool_text( $id, __( 'Error:', 'wsp-mcp-ai-agents-connector' ) . ' ' . $cap_message, true );
 		}
 
 		if ( ! is_callable( $spec['callback'] ) ) {
-			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, 'Tool has no handler.', self::elapsed_ms( $start ), $category );
-			return self::tool_text( $id, 'Error: tool has no handler.', true );
+			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, __( 'Tool has no handler.', 'wsp-mcp-ai-agents-connector' ), self::elapsed_ms( $start ), $category );
+			return self::tool_text( $id, __( 'Error: tool has no handler.', 'wsp-mcp-ai-agents-connector' ), true );
 		}
 
 		self::arm_fatal_guard( $id, $name, $category, $start );
 		try {
 			$result = call_user_func( $spec['callback'], $args );
 		} catch ( \Throwable $e ) {
-			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, $e->getMessage(), self::elapsed_ms( $start ), $category );
-			return self::tool_text( $id, 'Error: ' . $e->getMessage(), true );
+			$error_message = $e->getMessage();
+			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, $error_message, self::elapsed_ms( $start ), $category );
+			return self::tool_text( $id, __( 'Error:', 'wsp-mcp-ai-agents-connector' ) . ' ' . $error_message, true );
 		}
 
 		self::$fatal_armed = false;
@@ -268,8 +271,9 @@ class WSP_MCP_Server {
 			// on the specific object — log those as authorization denials, not
 			// generic errors, so they surface correctly for security auditing.
 			$status = ( 'forbidden' === $result->get_error_code() ) ? WSP_MCP_Audit_Log::STATUS_DENIED : WSP_MCP_Audit_Log::STATUS_ERROR;
-			WSP_MCP_Audit_Log::log( $name, $status, $result->get_error_message(), self::elapsed_ms( $start ), $category );
-			return self::tool_text( $id, 'Error: ' . $result->get_error_message(), true );
+			$error_message = $result->get_error_message();
+			WSP_MCP_Audit_Log::log( $name, $status, $error_message, self::elapsed_ms( $start ), $category );
+			return self::tool_text( $id, __( 'Error:', 'wsp-mcp-ai-agents-connector' ) . ' ' . $error_message, true );
 		}
 
 		WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_SUCCESS, '', self::elapsed_ms( $start ), $category );
@@ -296,8 +300,9 @@ class WSP_MCP_Server {
 			if ( ! $err || ! in_array( $err['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR ), true ) ) {
 				return;
 			}
-			$msg = 'PHP fatal during tool execution: ' . $err['message'];
-			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, $msg, self::elapsed_ms( $start ), $category );
+			/* translators: %s: PHP error message. */
+			$error_message = sprintf( __( 'PHP fatal during tool execution: %s', 'wsp-mcp-ai-agents-connector' ), $err['message'] );
+			WSP_MCP_Audit_Log::log( $name, WSP_MCP_Audit_Log::STATUS_ERROR, $error_message, self::elapsed_ms( $start ), $category );
 			while ( ob_get_level() > 0 ) {
 				ob_end_clean();
 			}
@@ -309,7 +314,7 @@ class WSP_MCP_Server {
 				'jsonrpc' => '2.0',
 				'id'      => $id,
 				'result'  => array(
-					'content' => array( array( 'type' => 'text', 'text' => 'Error: ' . wp_strip_all_tags( $msg ) ) ),
+					'content' => array( array( 'type' => 'text', 'text' => __( 'Error:', 'wsp-mcp-ai-agents-connector' ) . ' ' . wp_strip_all_tags( $error_message ) ) ),
 					'isError' => true,
 				),
 			) );
@@ -360,19 +365,19 @@ class WSP_MCP_Server {
 	private static function validate_session( WP_REST_Request $request, $id ) {
 		$session_id = $request->get_header( 'mcp-session-id' );
 		if ( ! is_string( $session_id ) || '' === $session_id ) {
-			return self::rpc_error( $id, -32600, 'Mcp-Session-Id header required. Call initialize first.', 400 );
+			return self::rpc_error( $id, -32600, __( 'Mcp-Session-Id header required. Call initialize first.', 'wsp-mcp-ai-agents-connector' ), 400 );
 		}
 		$prefix = substr( $session_id, 0, 8 );
 		if ( ! WSP_MCP_Session_Store::touch_session( $session_id ) ) {
 			WSP_MCP_Audit_Log::log_rejection( 'session_expired', 'Unknown or expired session ' . $prefix . '… (404, client should re-initialize).' );
-			return self::rpc_error( $id, -32600, 'Session not found or expired. Re-initialize.', 404 );
+			return self::rpc_error( $id, -32600, __( 'Session not found or expired. Re-initialize.', 'wsp-mcp-ai-agents-connector' ), 404 );
 		}
 		$stored = WSP_MCP_Session_Store::get_fingerprint( $session_id );
 		if ( '' !== $stored && ! hash_equals( $stored, WSP_MCP_Auth::fingerprint( $request ) ) ) {
 			// 404, not 403: per the MCP spec a 404 tells the client the session is
 			// gone and to send a fresh initialize. Clients do not recover from 403.
 			WSP_MCP_Audit_Log::log_rejection( 'session_mismatch', 'Session ' . $prefix . '… belongs to a different user (404, client should re-initialize).' );
-			return self::rpc_error( $id, -32600, 'Session not found or expired. Re-initialize.', 404 );
+			return self::rpc_error( $id, -32600, __( 'Session not found or expired. Re-initialize.', 'wsp-mcp-ai-agents-connector' ), 404 );
 		}
 		return true;
 	}
@@ -389,14 +394,14 @@ class WSP_MCP_Server {
 			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '0';
 			if ( true !== self::bump_rate( 'wsp_mcp_rate_fail_' . md5( $ip ), self::RATE_FAIL_MAX ) ) {
 				WSP_MCP_Audit_Log::log_rejection( 'rate_limited', 'Too many failed authentication attempts from one IP (429).' );
-				return self::rpc_error( null, -32600, 'Rate limit exceeded.', 429 );
+				return self::rpc_error( null, -32600, __( 'Rate limit exceeded.', 'wsp-mcp-ai-agents-connector' ), 429 );
 			}
 			return $auth;
 		}
 		$user_id = get_current_user_id();
 		if ( true !== self::bump_rate( 'wsp_mcp_rate_u_' . $user_id, self::RATE_MAX ) ) {
 			WSP_MCP_Audit_Log::log_rejection( 'rate_limited', 'User ' . $user_id . ' exceeded ' . self::RATE_MAX . ' requests/' . self::RATE_WINDOW . 's (429).' );
-			return self::rpc_error( null, -32600, 'Rate limit exceeded.', 429 );
+			return self::rpc_error( null, -32600, __( 'Rate limit exceeded.', 'wsp-mcp-ai-agents-connector' ), 429 );
 		}
 		return true;
 	}
@@ -410,7 +415,7 @@ class WSP_MCP_Server {
 		}
 		$host = wp_parse_url( $origin, PHP_URL_HOST );
 		if ( ! $host ) {
-			return self::rpc_error( null, -32600, 'Invalid Origin header.', 400 );
+			return self::rpc_error( null, -32600, __( 'Invalid Origin header.', 'wsp-mcp-ai-agents-connector' ), 400 );
 		}
 		$allowed = apply_filters( 'wsp_mcp_allowed_origins', array(
 			wp_parse_url( home_url(), PHP_URL_HOST ),
@@ -418,7 +423,7 @@ class WSP_MCP_Server {
 			'claude.ai', 'www.claude.ai', 'chatgpt.com', 'chat.openai.com',
 		) );
 		if ( ! in_array( $host, $allowed, true ) ) {
-			return self::rpc_error( null, -32600, 'Origin not allowed.', 403 );
+			return self::rpc_error( null, -32600, __( 'Origin not allowed.', 'wsp-mcp-ai-agents-connector' ), 403 );
 		}
 		return true;
 	}

@@ -120,8 +120,15 @@ class WSP_MCP_Auth {
 		if ( '' === $cap || null === $cap ) {
 			return true;
 		}
-		if ( ! current_user_can( $cap ) ) {
-			return new WP_Error( 'forbidden', "You do not have permission ({$cap}) to call this tool." );
+		// WPForms' "wpforms_view_forms" etc. are not real WP capabilities (no role holds them
+		// in Lite); WPForms maps them itself.
+		if ( 0 === strpos( $cap, 'wpforms_' ) && function_exists( 'wpforms_current_user_can' ) ) {
+			$allowed = wpforms_current_user_can( substr( $cap, 8 ) );
+		} else {
+			$allowed = current_user_can( $cap );
+		}
+		if ( ! $allowed ) {
+			return new WP_Error( 'forbidden', sprintf( /* translators: 1: value. */ __( 'You do not have permission (%s) to call this tool.', 'wsp-mcp-ai-agents-connector' ), $cap ) );
 		}
 		return true;
 	}
@@ -158,7 +165,7 @@ class WSP_MCP_Auth {
 			'jsonrpc' => '2.0',
 			'error'   => array(
 				'code'    => -32001,
-				'message' => 'Authentication required. Use an Application Password (Basic), Authorization: Bearer <api-key-or-oauth-token>, or the X-WSP-MCP-API-Key header.',
+				'message' => __( 'Authentication required. Use an Application Password (Basic), Authorization: Bearer <api-key-or-oauth-token>, or the X-WSP-MCP-API-Key header.', 'wsp-mcp-ai-agents-connector' ),
 			),
 		), 401 );
 		// Only advertise OAuth discovery when the authorization server is
