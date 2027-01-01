@@ -39,30 +39,38 @@ jobs:
             }
             console.log(`目标仓库分支：${targetBranch}`);
 
-            // Retry transient upstream asset download failures only.
-            async function downloadWithRetry(asset, attempts = 6) {
+            // Only retry the rename, never the upload or deletion.
+            async function renameWithRetry(asset, staged, attempts = 6) {
+              const target = { owner: myOwner, repo: myRepo, asset_id: staged.id };
               for (let attempt = 1; ; attempt++) {
                 try {
-                  return await github.rest.repos.getReleaseAsset({
-                    owner: upstreamOwner,
-                    repo: upstreamRepo,
-                    asset_id: asset.id,
-                    headers: { accept: "application/octet-stream" }
+                  if (attempt > 1) {
+                    // The PATCH may have succeeded even if its response was lost.
+                    const current = await github.rest.repos.getReleaseAsset(target);
+                    if (current.data.name === asset.name) return current;
+                    if (current.data.name !== staged.name) {
+                      throw new Error("暂存附件名称已变更：" + current.data.name);
+                    }
+                  }
+                  return await github.rest.repos.updateReleaseAsset({
+                    ...target, name: asset.name, label: asset.label || undefined
                   });
                 } catch (error) {
                   const status = error.status || error.response?.status;
                   const headers = error.response?.headers || {};
                   const rateLimited = status === 403 &&
                     (headers["retry-after"] || headers["x-ratelimit-remaining"] === "0");
+                  const code = error.cause?.cause?.code || error.cause?.code || error.code;
                   const retryable = status === 429 || rateLimited ||
-                    [500, 502, 503, 504].includes(status);
-                  if (!retryable || attempt >= attempts) {
-                    throw new Error(`下载 ${asset.name} 失败（${attempt} 次尝试）：${error.message}`);
-                  }
+                    [408, 500, 502, 503, 504].includes(status) ||
+                    (!status && ["UND_ERR_SOCKET", "ECONNRESET", "ETIMEDOUT", "EAI_AGAIN"].includes(code));
+                  if (!retryable || attempt >= attempts) throw error;
 
-                  const retryAfter = Number(headers["retry-after"] || 0) * 1000;
-                  const delay = Math.max(retryAfter, Math.min(60000, 2000 * (2 ** (attempt - 1))));
-                  console.log(`[重试 ${attempt}/${attempts - 1}] ${asset.name}：HTTP ${status}，等待 ${Math.ceil(delay / 1000)} 秒`);
+                  const retryAfter = Number(headers["retry-after"]) * 1000 || 0;
+                  const reset = headers["x-ratelimit-remaining"] === "0"
+                    ? Number(headers["x-ratelimit-reset"]) * 1000 - Date.now() || 0 : 0;
+                  const delay = Math.max(retryAfter, reset, 2000 * (2 ** (attempt - 1)));
+                  console.log(`[重命名重试 ${attempt}/${attempts - 1}] ${asset.name}：${code || status}，等待 ${Math.ceil(delay / 1000)} 秒`);
                   await sleep(delay);
                 }
               }
@@ -148,7 +156,8 @@ jobs:
               const fs = require("fs");
               const os = require("os");
               const path = require("path");
-              const { execFileSync } = require("child_process");
+              // Let Node process idle API socket closures during long transfers.
+              const execFile = require("util").promisify(require("child_process").execFile);
               const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sync-release-"));
               const config = path.join(tmp, "curl.conf");
               fs.writeFileSync(config, 'header = "Authorization: Bearer ' + process.env.SYNC_TOKEN + '"\n', { mode: 0o600 });
@@ -159,16 +168,17 @@ jobs:
 
               for (const asset of upstreamAssets) {
                 let downloaded = false;
-                const downloadAndHash = () => {
+                const downloadAndHash = async () => {
                   console.log("[下载] " + asset.name);
-                  execFileSync("curl", ["--fail", "--location", "--silent", "--show-error", "--retry", "5", "--retry-all-errors", "--output", file, asset.browser_download_url], { stdio: "inherit" });
+                  await execFile("curl", ["--fail", "--location", "--silent", "--show-error", "--retry", "5", "--retry-all-errors", "--output", file, asset.browser_download_url]);
                   if (fs.statSync(file).size !== asset.size) throw new Error("下载大小不匹配：" + asset.name);
                   downloaded = true;
-                  return "sha256:" + execFileSync("sha256sum", [file], { encoding: "utf8" }).split(" ")[0];
+                  const { stdout } = await execFile("sha256sum", [file]);
+                  return "sha256:" + stdout.split(" ")[0];
                 };
                 if (!asset.digest) {
                   // Older GitHub assets may not expose a digest. Compute one from the download.
-                  asset.digest = downloadAndHash();
+                  asset.digest = await downloadAndHash();
                 } else if (!asset.digest.startsWith("sha256:")) {
                   throw new Error("不支持的摘要算法：" + asset.name);
                 }
@@ -187,11 +197,11 @@ jobs:
                   staged = null;
                 }
                 if (!staged) {
-                  if (!downloaded && downloadAndHash() !== asset.digest) {
+                  if (!downloaded && (await downloadAndHash()) !== asset.digest) {
                     throw new Error("下载校验失败：" + asset.name);
                   }
                   const uploadUrl = "https://uploads.github.com/repos/" + encodeURIComponent(myOwner) + "/" + encodeURIComponent(myRepo) + "/releases/" + targetRelease.id + "/assets?name=" + encodeURIComponent(stagedName);
-                  const response = execFileSync("curl", ["--config", config, "--fail-with-body", "--silent", "--show-error",
+                  const { stdout: response } = await execFile("curl", ["--config", config, "--fail-with-body", "--silent", "--show-error",
                     "--request", "POST", "--header", "Content-Type: " + (asset.content_type || "application/octet-stream"),
                     "--upload-file", file, uploadUrl], { encoding: "utf8", maxBuffer: 1024 * 1024 });
                   staged = JSON.parse(response);
@@ -203,11 +213,10 @@ jobs:
                 if (old) {
                   await github.rest.repos.deleteReleaseAsset({ owner: myOwner, repo: myRepo, asset_id: old.id });
                 }
-                const renamed = await github.rest.repos.updateReleaseAsset({
-                  owner: myOwner, repo: myRepo, asset_id: staged.id,
-                  name: asset.name, label: asset.label || undefined
-                });
-                if (!matches(asset, renamed.data)) throw new Error("最终校验失败：" + asset.name);
+                const renamed = await renameWithRetry(asset, staged);
+                if (renamed.data.name !== asset.name || !matches(asset, renamed.data)) {
+                  throw new Error("最终校验失败：" + asset.name);
+                }
                 existingByName.set(asset.name, renamed.data);
                 existingByName.delete(stagedName);
                 changed = true;
@@ -253,8 +262,45 @@ jobs:
             core.setOutput("summary", syncedTags.join(", "));
             core.setOutput("skipped_drafts", skippedDraftTags.join(", "));
 
+      - name: Sync fork with upstream
+        id: sync_fork
+        if: success()
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          # Use the same branch that received the synchronized Releases.
+          SYNC_TARGET_BRANCH: ${{ github.ref_name }}
+        with:
+          github-token: ${{ secrets.SYNC_TOKEN }}
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branch = process.env.SYNC_TARGET_BRANCH;
+
+            if (!branch) {
+              throw new Error("无法确定同步分支，请检查 GitHub Actions 的 ref 配置。");
+            }
+
+            console.log(`正在同步上游仓库代码：${owner}/${repo}:${branch}...`);
+            const response = await github.request("POST /repos/{owner}/{repo}/merge-upstream", {
+              owner,
+              repo,
+              branch,
+              headers: { "X-GitHub-Api-Version": "2022-11-28" }
+            });
+            const mergeType = response.data?.merge_type;
+            const message = mergeType === "merge"
+              ? "已成功拉取并合并上游仓库的更新。"
+              : mergeType === "fast-forward"
+                ? "已成功拉取并快进同步上游仓库的更新。"
+                : mergeType === "none"
+                  ? "上游仓库代码已是最新。"
+                  : "上游仓库代码同步成功。";
+            console.log(`上游仓库代码同步成功。${message}`);
+            core.setOutput("synced", "true");
+            core.setOutput("summary", message);
+
       - name: Send sync notification email
-        if: steps.sync.outputs.synced == 'true'
+        if: steps.sync.outputs.synced == 'true' && steps.sync_fork.outputs.synced == 'true'
         uses: dawidd6/action-send-mail@v9
         with:
           server_address: smtp.qq.com
@@ -262,12 +308,14 @@ jobs:
           secure: true
           username: 317718961@qq.com
           password: ${{ secrets.QQ_SMTP_AUTH_CODE }}
-          subject: ${{ github.event.repository.name }} Releases 同步完成
+          subject: ${{ github.event.repository.name }} Releases 及上游代码同步完成
           to: any@phone.eu.org
           from: 317718961@qq.com
           body: |
             ${{ github.event.repository.name }} Releases 同步已完成。
             本次同步版本：${{ steps.sync.outputs.summary }}
+            上游仓库代码同步成功。
+            同步结果：${{ steps.sync_fork.outputs.summary }}
 
       - name: Report skipped manual drafts
         if: steps.sync.outputs.skipped_drafts != ''
