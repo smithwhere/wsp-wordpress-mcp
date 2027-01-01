@@ -1,125 +1,191 @@
-# WSP WordPress MCP — Connect AI Agents to WordPress
+# WSP MCP — Free MCP Plugin for WordPress
+
+**Connect Claude, ChatGPT, Cursor & any AI agent to WordPress, and manage your site by chat.**
 
 > **By [WebSensePro](https://websensepro.com) — Official Shopify Partner & WordPress Agency**
 
-[![Version](https://img.shields.io/badge/Version-2.8.0-blue?style=for-the-badge)](https://github.com/bilalnaseer/wsp-wordpress-mcp/releases)
-[![YouTube](https://img.shields.io/badge/YouTube-140K%2B%20Subscribers-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/websensepro)
+[![Version](https://img.shields.io/badge/Version-3.0.5-blue?style=for-the-badge)](https://github.com/bilalnaseer/wsp-wordpress-mcp/releases)
+[![Tested up to](https://img.shields.io/badge/Tested%20up%20to-WordPress%207.2-21759B?style=for-the-badge&logo=wordpress&logoColor=white)](https://wordpress.org/)
+[![YouTube](https://img.shields.io/badge/YouTube-150K%2B%20Subscribers-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/websensepro)
 [![License](https://img.shields.io/badge/License-GPL%202.0-green?style=for-the-badge)](LICENSE)
+
+WSP MCP is a **free MCP plugin for WordPress**. Install it, connect your AI app, and just ask:
+
+- *"Write a blog post about our summer sale and save it as a draft."*
+- *"Find every page missing a meta description and suggest one."*
+- *"Show me this week's WooCommerce orders and mark the shipped ones as completed."*
+- *"Add a Contact link to the main menu."*
+
+**Why WSP MCP?**
+
+- 💸 **100% free** — every feature and all 300+ tools, no paid version.
+- 🔌 **Everything built in** — no companion plugin, MCP Adapter, or account needed.
+- 🤖 **Works with your AI app** — Claude (web, desktop, mobile), ChatGPT, Muse, Cursor, Codex, Google Antigravity, OpenClaw, OpenCode, and any other MCP client.
+- 🛡️ **Safe by default** — every tool has its own on/off switch, anything that changes your site is off until you turn it on, and the AI can only do what its WordPress user is allowed to do.
+- 📋 **See everything the AI did** — a built-in Audit Log and usage dashboard, stored in your own database.
+
+> **What is MCP?** The Model Context Protocol is the standard way AI assistants connect to other apps. Once your site has an MCP plugin, any AI app that supports MCP can read and update your site — with your permission.
 
 ---
 
 ## 🎬 Watch the Tutorial
 
-[![WSP WordPress MCP — Full Tutorial](https://img.youtube.com/vi/1hGSUAdRxiU/maxresdefault.jpg)](https://youtu.be/1hGSUAdRxiU)
+[![WSP WordPress MCP — Full Tutorial](https://img.youtube.com/vi/kD2FSvL7EE0/maxresdefault.jpg)](https://youtu.be/kD2FSvL7EE0)
 
 ---
 
-## ✨ What's New in v2.8.0
+## 🚀 Quick Start
 
-- 🔗 **One-click Claude Connector sign-in** — the plugin now runs its own **OAuth 2.1 authorization server**, so you can connect Claude by pasting only the server URL into **Customize > Connectors > Add custom connector** — no config file, no API key, no request header. Claude sends you to this site's own login page; whoever clicks **Allow** connects as themselves, and Claude can then do only what that WordPress account is permitted to do. **Off by default** — enable it from **MCP > Connection**. The existing API key and Application Password methods are unchanged and do not require it.
-- 📊 **Analytics & Performance Dashboard** — new **MCP > Analytics** page with summary cards for total requests, most-used tool, average response time, and error rate; a per-category tool-usage breakdown with lightweight CSS progress bars; and a recent-requests performance log. Built entirely on the existing Audit Log table (`wp_wsp_mcp_audit_log`), which now also records each request's ability category and execution duration in milliseconds — no external service involved. Restricted to administrators (`manage_options`).
-- 🧭 **"Claude Connectors" tab on MCP > Connection** — now the first tab, covering the URL-only connection path for claude.ai, Claude Desktop, and Claude mobile (they share one Connectors screen). The classic config-file method is kept as its own tab.
-- ⚙️ **Configuration Generator** — pick an AI tool (Claude Desktop, Cursor, Codex, Antigravity, OpenClaw, OpenCode) and an authentication method, and the correct config snippet is built live in your browser with a one-click copy button. Application Password mode never sends your credentials to the server; the header is computed client-side.
-- ⬇️ **Download button on every snippet** — beside **Copy**, saving the exact config file directly. Cursor users also get a **Connect Cursor Automatically** button using Cursor's official one-click MCP install link.
-- 🔒 **Hardened OAuth server** — ships after a pre-release review: off until an administrator enables it, and switching it off disconnects anything already connected; approving a connector requires an account that can edit posts, so opening registration on your site does not open MCP access with it; the consent screen names the exact address access will be sent to and warns that an application's name is self-assigned and unverified; consent and error pages cannot be framed (clickjacking); client registration is rate-limited and capped with automatic pruning; and replaying a spent refresh token revokes the whole token family.
-- 🐛 **OAuth discovery on subdirectory installs — fixed** — installs like `https://example.com/test/` could leave a connected connector with "no tools available." Discovery documents are now served at every URL spelling the install can actually reach, and the two-installs-on-one-domain case is disambiguated with a base-path-aware issuer identity.
-- 🐛 **Stray output from other plugins breaking JSON responses — fixed** — a PHP notice/warning printed by any other active plugin during an ordinary WordPress hook could land in front of this plugin's JSON response and break every MCP client's parser (Claude showed the connector as connected but with "no tools available," and it could trigger a "headers already sent" warning). A new output-buffer guard opens the instant this plugin's own MCP or OAuth endpoint is requested and discards any such stray output right before the real JSON is sent, regardless of what else is installed.
+**Prerequisites:** WordPress 6.9+ (tested up to 7.2; on older branches 7.0.3 or 6.9.6+ recommended), PHP 7.4+ — **that's it.** Claude Desktop and OpenClaw use the `mcp-remote` bridge, which needs Node.js 18+; Cursor, Codex, Antigravity, and OpenCode connect natively.
 
-## ✨ What's New in v2.7.1
+1. Install & activate this plugin
+2. Go to **MCP > Settings** in wp-admin and enable the abilities you need
+3. Go to **MCP > Connection** and pick your client:
+   - **Claude (claude.ai, Desktop, or mobile):** enable the OAuth server on the **Claude Connectors** tab, then paste just the server URL into **Customize > Connectors > Add custom connector** and sign in with your WordPress account
+   - **Muse:** on the **Muse** tab, send the prompt in a Muse chat, then paste the API key into the credential field Muse shows (not into the chat)
+   - **Everything else (Cursor, Codex, Antigravity, OpenClaw, OpenCode):** use the Configuration Generator, then **Copy** or **Download** the snippet — the endpoint URL and credentials are already filled in — and paste it into your client's config (Cursor also gets a one-click **Connect Cursor Automatically** button)
+4. Reconnect / restart the client and start prompting your AI agent
+5. Review what your agent actually did under **MCP > Audit Log**, and check usage and response times under **MCP > Analytics**
 
-- 🔒 **Security: object-level authorization on post, page & media write tools** — reported by Patchstack (Ananda Dhakal) as an *Authenticated (Contributor+) Broken Access Control* issue in `<= 2.7.0`. **Update Post**, **Delete Post**, **Update Page**, **Delete Page**, **Update Media**, **Delete Media**, and **Set Featured Image** only checked a broad primitive capability (`edit_posts` / `delete_posts`) — which a stock Contributor holds — and then passed a caller-chosen object ID straight to WordPress without checking ownership, post type, or the requested status. Once an admin had enabled one of these write tools, a Contributor using their own Application Password could overwrite, publish, unpublish, or trash a post, page, or attachment owned by an Administrator or Editor. All of these callbacks now load the target object and enforce the per-object `edit_post` / `delete_post` meta capability, restrict each tool to its expected post type (`post` / `page` / `attachment`), and require the post type's publish capability before accepting a `publish`, `future`, or `private` status — the same checks WordPress core's own REST endpoints perform. Editors and Administrators are unaffected. Write tools remain **off by default**. Merged from [bilalnaseer/wsp-wordpress-mcp](https://github.com/bilalnaseer/wsp-wordpress-mcp).
+> **Upgrading from before v2.0?** The legacy MCP-Adapter / Abilities-API path and the **MCP > Config Files** page were removed in v2.2. Re-create your connection using the native endpoint on **MCP > Connection**.
 
-## ✨ What's New in v2.7.0
+> **ChatGPT:** ChatGPT connects through the same OAuth sign-in as Claude Connectors — enable the OAuth server on **MCP > Connection**, then add your site's MCP URL as a connector in ChatGPT.
 
-- 🧾 **Full Audit Log** — every MCP `tools/call` request is now recorded in a dedicated, self-hosted table (`wp_wsp_mcp_audit_log`): tool name, timestamp (UTC), acting user (or *unauthenticated*), request IP, and the outcome — **success**, **denied**, or **error** — with a short message for failures. Nothing leaves your server: no external API, no third-party service, no paid dependency. Only the direct connection (`REMOTE_ADDR`) is logged, since proxy headers like `X-Forwarded-For` are attacker-controlled and could be used to frame another address. Logging can never break a tool call — a write failure is swallowed silently.
-- 🗂️ **MCP > Audit Log admin page** — browse the trail newest-first, filter by status or tool name, page through it, and clear it in one click. Restricted to administrators (`manage_options`), like every other MCP screen.
-- 🧹 **Automatic pruning** — a daily cron task (`wsp_mcp_audit_log_cleanup`) deletes entries older than **90 days**, so the table stays small. Change the window with the `wsp_mcp_audit_log_retention_days` filter. The table is created on activation *and* on the first load after a Plugins-screen update, and is dropped on uninstall.
+### Connection guides by client
 
-## ✨ What's New in v2.6.8
+| Client | Guide |
+|--------|-------|
+| Claude (claude.ai / Desktop / mobile) | [Full tutorial](https://youtu.be/kD2FSvL7EE0) |
+| OpenClaw | [Video](https://youtu.be/GLyLzxVOxm4) |
+| Google Antigravity | [Video](https://youtu.be/2gRIRcqqOpo) |
+| Codex | [Video](https://youtu.be/IiG2pL5naKE) |
+| All tutorials & abilities directory | [wspmcp.com](https://wspmcp.com/) |
 
-- 🐛 **"Session not found or expired" on the very first request — fixed** — clients that send `tools/list` immediately after `initialize` (Claude Desktop via `mcp-remote`, and any fast script) were rejected with `Session not found or expired. Re-initialize.` The connection looked healthy, tools appeared to load, and then every command timed out. Inserting a 2-second pause made it work, which pointed at slow or remote database hosting — but that was a red herring. The session row was always there: sessions store their expiry to the second, so a request landing in the *same second* as `initialize` rewrote an identical expiry timestamp, and MySQL/MariaDB report **changed** rows rather than **matched** rows — returning `0`, which the plugin read as "no such session." A zero-row update is now confirmed with an existence check before any session is rejected. Missing and expired sessions are still rejected exactly as before. No delay, workaround, or client-side change needed. Fixes [#30](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/30) — with thanks to [@WikiZell](https://github.com/WikiZell) for isolating the cause and testing the patch.
+---
 
-## ✨ What's New in v2.6.7
+## ✨ What's New in v3.0.5
 
-- 🐛 **Copy buttons fixed on plain-HTTP sites** — the **Copy** button on every snippet tab in **MCP > Connection** did nothing on sites not served over HTTPS (typically local dev hosts like `http://mysite.local/`). The browser Clipboard API is only available in a *secure context* — HTTPS or `localhost` — so on any other hostname it was missing entirely and the click failed silently. Copying now falls back to a hidden textarea when the Clipboard API is unavailable. All six client tabs are fixed.
-- 🟢 **Enabled/disabled tally per group** — each ability group header now shows a green **"N Enabled"** pill next to a red **"N Disabled"** pill, replacing the single `enabled / total` badge that looked the same whether a group was partly or fully on. Counts update live as you flip switches or use **Toggle All**.
-- 🎬 **Tutorials & directory links in the admin** — **MCP > Settings** and **MCP > Connection** now carry sidebar cards linking to our [video tutorials](https://freewordpressmcp.com/tutorials) and the full [abilities directory](https://freewordpressmcp.com/abilities-directory).
-- 🔒 **Verified against WordPress 7.0.3** — no plugin changes were needed. The `kses` (CSS injection) and HTTP URL-validation (SSRF) fixes in that security release are inherited automatically, because this plugin calls the core APIs rather than reimplementing them. Since this plugin exposes tools to AI agents, we recommend running **WordPress 7.0.3 or 6.9.6+** so those fixes are in place.
+- 🛒 **Publish and rename products** — `wsp_woo_update_product` can now set a product's `status` (publish, draft, pending or private) and URL `slug`, and `wsp_woo_create_product` accepts a `slug`. An unknown status now returns an error instead of being saved ([#89](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/89)).
+- ⭐ **New review notice** — a livelier design that shows how many jobs your AI has finished on the site.
+- 📞 **Free call card** on **MCP > Settings** to book a call about ranking in AI Overview, with 20% off your first project for calls booked by January 5, 2027.
 
-## ✨ What's New in v2.6.6
+Thanks to [@syedubada](https://github.com/syedubada) for this release ([#90](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/90)).
 
-New: Direct file upload for media. wsp_upload_media (Upload Media) now accepts base64 file content via a new data parameter — an MCP client can upload a file attached to the chat straight into the media library without first hosting it at a public URL. The url parameter still works as before; pass either one. An optional mime_type hint and data: URI prefixes are supported. Only image types (jpg, png, gif, webp) are allowed, decoded bytes are written through media_handle_sideload(), and the tool still requires upload_files.
+## v3.0.4
 
-## ✨ What's New in v2.6.5
+- 🔎 **Search pagination** — `wsp_search` takes `page`, `per_page` (up to 100) and `post_type`, and returns the total number of matches ([#84](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/84)).
+- 📊 **Rank Math at catalog scale** — two new tools, off by default: `wsp_rankmath_bulk_get_seo` reads up to 100 items at once, and `wsp_rankmath_seo_audit` finds items missing an SEO title, meta description or focus keyword ([#84](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/84)).
+- 🛒 **WooCommerce product filters and images** — `wsp_woo_get_products` can `search` by keyword and list only products with `missing_image`; product tools return featured image details, and `wsp_woo_get_product` adds gallery image IDs and the short description ([#86](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/86), [#87](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/87)).
+- 🐛 **SEO update fix** — Rank Math and Yoast get/update tools no longer return "Post not found" when the ID is sent as `post_id` ([#85](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/85)).
+- 💬 **Muse tab** on **MCP > Connection** with a copyable setup prompt ([#82](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/82)).
 
-- 🎨 **Elementor Advanced Design Tools (11 tools)** — new tools for high-fidelity design work, all OFF by default and toggled from **MCP > Settings** under the "Elementor" group. Read the active kit's global colors, fonts, and layout (`get-active-kit`) and update them (`update-active-kit`); regenerate the Elementor CSS cache (`regenerate-css`); fetch a widget's full control schema — margins, padding, typography, borders (`get-widget-schema`); duplicate an element with fresh unique IDs (`duplicate-element`) or move it to a new spot (`move-element`); turn plain CSS into Elementor settings (`convert-css`); read/update page-level settings like template and background (`get-page-settings` / `update-page-settings`); copy one element's styles onto another (`copy-styles`); and read the responsive breakpoints (`get-breakpoints`). Every write tool runs through the same `wsp_elementor_sanitize_settings()` guard as the rest of the Elementor suite, so no code can be injected. `update-active-kit` and `regenerate-css` require `manage_options`; the rest require `edit_posts`.
+Thanks to [@usaid7015](https://github.com/usaid7015) for the Muse tab.
 
-## ✨ What's New in v2.6.4
+## v3.0.3
 
-- 📊 **WPForms Suite (12 tools)** — full support for WPForms (Lite and Pro), toggled from **MCP > Settings** under the "WPForms" group. **List Forms**, **Get Form**, **Describe Schema**, and **Get Form Stats** are ON by default; all write tools are OFF. Covers **forms** (list, get, describe-schema, get-form-stats, create, update settings, add field, update field, delete) and **entries** (list, get, delete — WPForms Pro only). Uses WPForms' own capabilities (`wpforms_view_forms`, `wpforms_edit_forms`, `wpforms_view_entries`, `wpforms_edit_entries`); all strings are sanitized before saving. Only registered when WPForms is active.
+- 📁 **File Manager tool group** — 14 new tools to browse, read, search, create, edit, upload, rename, copy, move, delete (to a restorable trash), zip and unzip files anywhere in your WordPress install. `wp-config.php`, `wp-admin`, `wp-includes`, hidden files and server config are never reachable; executable files can't be written to uploads; PHP edits are syntax-checked and overwritten files are backed up. Administrators only, **off by default**. The plugin now ships **300+ tools**.
+- 🛡️ **Plugin Check clean-up** — database queries now bind table names with `%i` and use fixed queries for optional filters; warnings drop from 88 to 19 with no change in behaviour ([#75](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/75)).
+- 🧹 **Coding standards** — assignments in conditions, Yoda conditions, strict `in_array()`, naming and ternaries tidied; tool list and schemas unchanged ([#76](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/76)).
 
-## ✨ What's New in v2.6.3
+Thanks to [@miyanialkesh7](https://github.com/miyanialkesh7) for both PRs.
 
-- 📬 **Contact Form 7 Suite (10 tools)** — full support for Contact Form 7, toggled from **MCP > Settings** under the "Contact Form 7" group. **List Forms** and **Get Form** are ON by default; all write tools are OFF. Covers **forms** (list, get, create, update, delete), **entries** via Flamingo (list, get), **validation** (`validate-form` catches email/syntax errors), **integrations** (active modules + reCAPTCHA status), and **moderation** (spam/unspam/trash/untrash a submission). Entry tools require the Flamingo plugin, since CF7 doesn't store entries on its own. Uses CF7's capabilities (`wpcf7_edit_contact_forms`, `wpcf7_delete_contact_forms`); `get-integrations` requires `manage_options`. Only registered when Contact Form 7 is active.
+## v3.0.2
 
-## ✨ What's New in v2.6.2
+- ✅ **WordPress 7.2** — tested up to WordPress 7.2.
+- 🧹 **Plugin Check fix** — cleared an error in the reusable-blocks "used in" lookup, with no change in behaviour ([#74](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/74)).
 
-- 📬 **Gravity Forms Suite (18 tools)** — full read/write control over Gravity Forms, with **List Forms** and **Get Form** ON by default and all write tools OFF. Toggled from **MCP > Settings** under the "Gravity Forms" group (icon: 📋). Covers **forms** (list, get, create, update, delete, update settings), **entries** (list, get, update, delete with trash/permanent support), **notifications** (get, create, update, delete), and **confirmations** (get, create, update, delete — message/redirect/page types). All callbacks use `GFAPI` and enforce strict Gravity Forms capability checks (`gravityforms_edit_forms`, `gravityforms_create_form`, `gravityforms_delete_forms`, `gravityforms_view_entries`, `gravityforms_edit_entries`, `gravityforms_delete_entries`). Only registered when Gravity Forms is active.
+Thanks to [@syedubada](https://github.com/syedubada) for the fix.
 
-## ✨ What's New in v2.6.1
+## v3.0.1
 
-- 📬 **Gravity Forms Suite** — introduced the 18-tool Gravity Forms integration, with List Forms and Get Form ON by default and all write tools OFF. Toggled from **MCP > Settings** under the "Gravity Forms" group. Covers **forms**, **entries**, **notifications**, and **confirmations**. All callbacks use `GFAPI` and enforce strict Gravity Forms capability checks (`gravityforms_edit_forms`, `gravityforms_create_form`, `gravityforms_delete_forms`, `gravityforms_view_entries`, `gravityforms_edit_entries`, `gravityforms_delete_entries`). Only registered when Gravity Forms is active.
+- 🏷️ **WooCommerce product brands** — `wsp_woo_create_product` and `wsp_woo_update_product` accept `brands` (IDs, slugs or names), and a new `wsp_woo_get_product_brands` tool lists the `product_brand` taxonomy. Unknown brands return an error instead of being created; `[]` removes all brands ([#69](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/69)).
+- 🖼️ **Product gallery images** — both product tools accept `gallery_image_ids` (media library image IDs, order kept, `[]` clears the gallery) ([#68](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/68)).
+- 📄 **Product list pagination** — `wsp_woo_get_products` takes `page` / `offset` and now returns the real matching `total` plus `count`, `has_more`, `total_pages` and `next_page` / `next_offset` ([#70](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/70)).
+- 🔁 **Media upload retries** — `wsp_upload_media_from_url` retries transient download failures (5xx, 429, 408, connection errors) up to 3 times, skips retries on permanent errors like 404, and reports `retryable` / `attempts` ([#71](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/71)).
+- 🤖 **ChatGPT `wsp_get_post` fix** — the post is now returned as `{ success, data }`, so ChatGPT no longer shows an empty `{}` ([#73](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/73)).
 
-## ✨ What's New in v2.6.0
+Thanks to [@syedubada](https://github.com/syedubada) for the fixes.
 
-- 🧱 **Ultimate Addons for Elementor (UAE) Suite** — 45 new tools for UAE, all off by default and toggled from **MCP > Settings** under the "Ultimate Addons Elementor" group. Covers **widgets** (activate, deactivate, bulk toggle, check usage, list), **templates** (create, duplicate, trash, restore, and update Header/Footer/Blocks templates), the **builder/engine** (add sections, add columns, move elements, build layouts from JSON), and **settings** (get/update UAE plugin settings, theme info, extensions, and design-system tokens). String inputs are sanitized with `wp_kses_post()` and every tool enforces a strict capability check (`edit_posts`, `publish_posts`, or `manage_options`). Only registered when UAE is active.
-- 🐛 **Fixed `wsp_uae_builder_add_column`** — it silently created a `container` instead of a `column` because the type validation in `wsp_execute_elementor_add_container()` only accepted `container` and `section`. `column` is now a valid type.
+## v3.0.0
 
-## ✨ What's New in v2.5.0
+- 🔒 **Tighter WooCommerce permissions** — six tools (`wsp_woo_update_product`, `wsp_woo_list_orders`, `wsp_woo_update_order_status`, `wsp_woo_create_order_note`, `wsp_woo_report_sales`, `wsp_woo_moderate_review`) were gated on `edit_posts`, which the Contributor role holds. They now require `manage_woocommerce`, so only Shop Managers and Administrators can use them. **Update recommended.**
+- 📝 **Product short description** — `wsp_woo_create_product` and `wsp_woo_update_product` accept `short_description`, the text shown near the price ([#67](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/67)).
 
-- 🖼️ **Full Media Library Suite** — the single read-only media tool is now a complete set of seven: **List Media** (browse/search by type, keyword, or date), **Get Media** (full metadata of a single attachment by ID), **Count Media** (counts grouped by MIME type + total), **Update Media** (title, alt text, caption, description), **Delete Media** (permanent), and **Upload Media** / **Upload Media From URL** (import a file straight from any web link). All off by default and toggled from **MCP > Settings**. Reads require `upload_files`, deletes require `delete_posts`; uploads sanitize the source URL and sideload via WordPress core.
-- ⚠️ **`wsp_get_media` behavior changed** — it now returns the full metadata of a **single** attachment by ID. The old "list the library" behavior moved to the new **`wsp_list_media`** tool. If you relied on `wsp_get_media` to list media, switch to `wsp_list_media`.
+## v2.9.9
 
-## ✨ What's New in v2.4.1
+- 🛒 **SEO tools now work on WooCommerce** — the Yoast SEO and Rank Math tools previously refused anything but posts and pages. They now work on products, variations and any other post type ([#64](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/64)).
+- 🏷️ **Taxonomy term SEO** — four new tools (off by default) read and update SEO title, description and focus keyword for terms such as `product_cat`, `product_tag` and `product_brand`, for both Yoast and Rank Math.
+- 🎛️ **Enable All / Disable All** button on MCP > Settings; enabling asks for confirmation since it turns on write abilities ([#65](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/65)).
 
-- 🔒 **Hardened ACF writes** — all ACF field-value write tools now recursively sanitize incoming values before saving (each string is run through `wp_kses_post()`), so `<script>`/`<style>` and inline event handlers can no longer be stored through the MCP tools. Legitimate WYSIWYG/HTML content still works. Resolves the WordPress.org "arbitrary code insertion" review finding.
+## v2.9.8
 
-## ✨ What's New in v2.4.0
+- 🗓️ **Scheduling now works** — create/update tools for posts, pages and custom post type items accept a `date` (ISO 8601, site timezone unless an offset or `Z` is given). Previously a `future` status was saved with the current time and published immediately; it is now scheduled, and a `future` status without a future date is rejected instead of going live. Thanks to [@Suboohi-Khan](https://github.com/Suboohi-Khan) for the fix ([#62](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/62)).
 
-- 🔌 **OpenCode connection tab** — a sixth copy-paste config snippet on **MCP > Connection**, joining Claude Desktop, Cursor, Codex, Antigravity, and OpenClaw. OpenCode connects natively over remote HTTP (no Node.js bridge); the snippet is a full `~/.config/opencode/opencode.json` file ready to create and paste.
+## v2.9.7
 
-## ✨ What's New in v2.3.0
+- 💬 **ChatGPT tab** on **MCP > Connection** with step-by-step instructions and a walkthrough GIF; the Claude Connectors tab now has a GIF too.
+- 🌐 **OAuth sign-in works on more hosts** — discovery is also served from a non-`.well-known` address, fixing connection failures on hosts that block `/.well-known/` (e.g. SiteGround).
 
-- 🧩 **Advanced Custom Fields Suite** — 27 new tools for ACF: field groups, fields, field values with **dot-notation deep access** (e.g. `repeater.0.subfield`), custom post types, taxonomies, and options pages. All off by default and only registered when ACF is active; structural changes (create/update/delete groups, fields, CPTs, taxonomies) require `manage_options`, with per-object capability checks on every value read/write.
-- 🏷️ **Plugin slug renamed** to `wsp-mcp-ai-agents-connector` to match the public name ahead of WordPress.org submission. ⚠️ **Breaking on existing installs** — WordPress treats the renamed folder as a separate plugin, so remove the old `websensepro-mcp-abilities` copy and activate the new one. Saved settings, the sessions table, and the API key are preserved (no reconfiguration needed).
+## v2.9.6
 
-## ✨ What's New in v2.2.0
+- 🔒 **Security: hardened authorization checks** on post listing, Elementor, Ultimate Addons for Elementor and media-upload tools. Unpublished posts are only listed to users who can edit them, and write tools now verify the caller may act on the specific post. **Update recommended.**
+- 🔁 **Sessions survive OAuth token refresh**, rate limiting is now per user, and rejected requests appear in the Audit Log.
+- 🛡️ **Safer theme overwrite** — `wsp_upload_theme` with `overwrite` merges into the installed theme, backs up the old folder first, and checks PHP before swapping.
 
-- 🧹 **Native-Only** — the legacy dual-mode Abilities-API / MCP-Adapter registration path and the **MCP > Config Files** page have been removed. The built-in native server is now the single transport.
-- 🔁 **Seamless Redirects** — old bookmarks to the Config Files page now redirect to **MCP > Connection**.
-- ⚠️ **Breaking** — connections made before v2.0 through the WordPress MCP Adapter must be re-created using the native endpoint on **MCP > Connection**. New installs and native connections are unaffected.
+## v2.9.5
 
-## Previous Releases
+- 🧭 **Site Context** — new **MCP > Context** page: write `AGENTS.md` (how your site is built, rules for agents) and `CHANGELOG.md` (what changed and why), switch on **Enable Site Context** (off by default), and every connected agent reads them first instead of exploring the whole site — fewer tokens, less time. Delivered as server instructions on connect, via the `wsp_get_site_context` tool, and as MCP resources. Reconnect the client after editing; don't store secrets in these documents.
+- 🛒 **WooCommerce store management** — 34 new tools: delete products, variations, coupons, categories and tags (trash by default); manage product categories, tags, global attributes and terms; read and update store settings, tax rates, shipping zones and methods, and payment gateways. Products can now be created and updated with categories, tags and attributes. Secrets (keys, tokens, passwords) are always masked.
+- 🔌 **Plugin management** — install a plugin from WordPress.org or an https .zip URL, update it, or delete it (must be deactivated first). Administrators only.
+- All new tools are **off by default** — enable them in MCP > Settings.
 
-**v2.1.0** — 🛒 **WooCommerce Suite** — 15 new tools covering products (list, get, create, create variation, update), orders (list, update status, refund), coupons (create, list), order notes, customers, sales reports, low-stock alerts, and review moderation. All off by default and only registered when WooCommerce is active; financial/PII tools require the `manage_woocommerce` capability.
+## v2.9.4
 
-**v2.0.0**
-- 🚀 **Built-in Native MCP Server** — the plugin ships its own MCP server at `/wp-json/wsp-mcp/v1/mcp`. **No companion plugin, WordPress MCP Adapter, or Node.js bridge required.**
-- 🔌 **MCP > Connection Page** — endpoint URL, API key (with one-click regenerate), and ready-to-paste config tabs for **Claude Desktop, Cursor, Codex, Antigravity, and OpenClaw** — the API key is pre-filled for you.
-- 🔐 **Flexible Auth** — connect with a WordPress Application Password **or** the plugin's API key (`Authorization: Bearer`), with per-tool capability enforcement.
-- 🗂️ **Cleaner Settings** — ability groups are now collapsible accordions with live enabled/total counts.
+- 🎨 **Site Editor tool group** — six tools for block themes: read and update Global Styles (colors, typography, spacing, style variations) and list, read, create and update block templates and template parts.
+- 🧱 **Widgets & Sidebars tool group** — eight tools for classic themes: list widget areas and types, and read, create, update, move and delete widgets.
+- 🩺 **Site Health, Cron & Error Log tool group** — six diagnostics tools: run Site Health checks, list/inspect/run/unschedule WP-Cron events, and read recent PHP/WordPress error-log lines (secrets redacted).
+- 📦 **Upload / Install Theme** — install a theme your AI generated (or a theme .zip) and optionally activate it. Administrators only.
+- All new tools are **off by default** — enable them in MCP > Settings. The plugin now ships **200+ tools**.
 
+## v2.9.3
 
-**v1.3.0** — 🔍 Yoast SEO abilities (read/update SEO title, meta description, focus keyphrase); group only appears when Yoast is active.
+- 🗂️ **Custom Post Types tool group** — five new tools: list your public custom post types, then list, create, update, and trash their items. Each item is checked against the post type's own permissions (a Contributor can't edit others' items or publish; an Author can't touch types like products that need extra rights). **Off by default.** Contributed by [@dulaj44](https://github.com/dulaj44) in [#43](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/43).
+- 👋 **About Us page** under MCP, plus **Settings | Connection | About Us** links on the Plugins screen.
+- ✏️ **Plain-language name, description and readme** — "WSP MCP - Free MCP Plugin for WordPress: Connect Claude, ChatGPT & AI Agents".
 
-**v1.2.1** — Add OpenClaw tab to Config Files page
+## v2.9.2
 
-**v1.2.0**
-- ⚡ **Elementor Abilities** — list pages, get page structure, find/get/update elements, add widgets & containers, remove elements
-- 🗂️ **Modular Plugin Architecture** — refactored into `includes/` with separate files per feature group
-- 🔧 **Auto Config Generator** — generates ready-to-paste configs for Claude Desktop & Codex from wp-admin
-- 🔒 **Granular Ability Controls** — enable/disable each ability individually; Elementor group only shown when Elementor is active
-- 📦 **WP.org Ready** — proper headers, license, `uninstall.php`, and PHP 7.4+ support
+- Minor updates.
+
+## v2.9.1
+
+- 👥 **Create / Update Users** — add new users (password auto-generated if you don't supply one, role defaults to `subscriber`) and edit email, display name, role, or password. Require `create_users` / `edit_users`; **off by default**.
+- ⚙️ **Update Site Info & Permalinks** — change the site title, tagline, and admin email, and set the permalink structure (e.g. `/%postname%/`). Require `manage_options`; **off by default**.
+- 🔌 **Activate / Deactivate Plugins** — toggle any installed plugin by its file path (e.g. `akismet/akismet.php`). This plugin refuses to deactivate itself so the MCP connection can't cut itself off. Require `activate_plugins`; **off by default**.
+- 🎨 **Themes tool group** — list installed themes and switch the active theme. Require `switch_themes`; **off by default**.
+
+Contributed by [@dulaj44](https://github.com/dulaj44) in [#42](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/42).
+
+## v2.9.0
+
+- 🧭 **Navigation Menus tool group** — nine new tools to list menus and their items, create and delete menus, add / update / remove menu items (custom links, posts, pages, categories), list your theme's menu locations, and assign or unassign a menu to a location. Require `edit_theme_options`; **off by default**. Contributed by [@dulaj44](https://github.com/dulaj44) in [#41](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/41).
+- 📄 **Read Post tool** — fetch a single post by ID in **any** status (draft, pending, private, trash) with its full content, so an agent can review a draft before updating it. Enforces per-post read permission; **off by default**. Closes [#38](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/38).
+- 🐛 **Audit Log accuracy** — permission-denied results from the new Read Post tool are now logged as denied, not success.
+- 🐛 **Add Menu Item validation** — an `object_id` whose post type doesn't match the requested `type` is now rejected instead of silently stored.
+
+**Recent releases:** v3.0.5 — WooCommerce product status and slug, new review notice, free call card · v3.0.4 — search pagination, Rank Math bulk read and SEO audit, WooCommerce product search and image fields, Muse tab · v3.0.3 — Plugin Check database and coding-standards clean-up · v3.0.2 — WordPress 7.2 compatibility + Plugin Check fix · v3.0.1 — WooCommerce brands, gallery images and product pagination + media upload retries + ChatGPT Read Post fix · v3.0.0 — WooCommerce permission hardening + product short description · v2.9.9 — SEO tools for WooCommerce products and taxonomy terms + Enable/Disable All toggle · v2.9.8 — scheduling fix for posts, pages and CPT items · v2.9.7 — ChatGPT connection guide + OAuth discovery fix for hosts blocking /.well-known/ · v2.9.6 — security hardening of authorization checks · v2.9.5 — Site Context + WooCommerce store management · v2.9.0 — Navigation Menus tool group + Read Post tool · v2.8.0 — one-click Claude Connector sign-in (OAuth 2.1) + Analytics dashboard · v2.7.1 — object-level authorization on write tools (Patchstack) · v2.7.0 — Audit Log · v2.6.x — WPForms, Contact Form 7, Gravity Forms, UAE, Elementor design tools.
+
+📋 **Full history:** see [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 🔐 Security model
+
+- **Off by default** — every write ability is disabled until an administrator enables it in **MCP > Settings**.
+- **Per-tool capability checks** — each tool declares the WordPress capability it requires (`edit_posts`, `manage_options`, `manage_woocommerce`, …) and runs as the connected WordPress user, so an agent can only do what that account can do.
+- **Per-object guards** — tools that take a post/page/media ID additionally enforce ownership (`edit_post` / `delete_post` / `read_post`) and post type, matching WordPress core's own REST checks.
+- **Three auth methods** — OAuth 2.1 (one-click Claude Connector, off by default), WordPress Application Passwords, or a plugin-generated API key.
+- **Audit Log** — every `tools/call` is stored in `wp_wsp_mcp_audit_log` with user, IP, outcome (success / denied / error), and duration. Nothing leaves your server. Auto-pruned after 90 days.
 
 ---
 
@@ -128,67 +194,73 @@ New: Direct file upload for media. wsp_upload_media (Upload Media) now accepts b
 ### Core WordPress
 | Ability | Access |
 |---------|--------|
-| Read / Create / Update / Delete Posts | read / write |
+| Read / Get / Create / Update / Delete Posts | read / write |
 | Read / Create / Update / Delete Pages | read / write |
 | Read Categories & Tags / Create | read / write |
 | Read / Approve / Delete Comments | read / write |
 | List / Get / Count Media | read |
-| Update / Delete / Upload Media *(upload from URL)* | write |
+| Update / Delete / Upload Media *(from URL or base64)* | write |
 | Read Users | read |
-| Search Content | read |
+| Create / Update Users | write |
+| Search Content *(paginated, filter by post type)* | read |
 | Read Site Info & Active Plugins | read |
+| Update Site Info (title, tagline, admin email) / Permalink Structure | write |
+| Activate / Deactivate Plugins | write |
+| Read Themes | read |
+| Switch Theme | write |
+| Read Menus / Menu Items / Menu Locations | read |
+| Create / Delete Menu, Add / Update / Delete Menu Item, Assign Location | write |
+
+### Custom Post Types *(any public custom post type — books, events, portfolio, products…)*
+| Ability | Access |
+|---------|--------|
+| Read Post Types / Read Items | read |
+| Create / Update / Trash Item | write |
+
+> 5 tools, off by default. Each item is checked against its post type's own permissions, so the AI can't edit other people's items or publish unless its user could do that in wp-admin.
+
+### File Manager *(files anywhere in the WordPress install)*
+| Ability | Access |
+|---------|--------|
+| List Files / Read File / Get File Info / Search Files | read |
+| Create Folder / Write File / Upload File From URL | write |
+| Rename / Copy / Move / Delete (to trash) / Restore From Trash | write |
+| Create Zip / Extract Zip | write |
+
+> 14 tools, off by default. Reads need an administrator; writes need the `edit_plugins` capability, so sites with `DISALLOW_FILE_EDIT` or `DISALLOW_FILE_MODS` keep them blocked. `wp-config.php`, `wp-admin`, `wp-includes`, hidden files and server config are never reachable, and executable files can't be written to uploads.
 
 ### Yoast SEO *(requires Yoast SEO plugin)*
 | Ability | Access |
 |---------|--------|
-| Get Yoast SEO Meta (title, meta description, focus keyphrase) | read |
+| Get Yoast SEO Meta (title, meta description, focus keyphrase) — any post type, incl. WooCommerce products | read |
 | Update Yoast SEO Meta | write |
+| Get Yoast Term SEO Meta (`product_cat`, `product_tag`, …) | read |
+| Update Yoast Term SEO Meta | write |
+
+### Rank Math SEO *(requires Rank Math plugin)*
+| Ability | Access |
+|---------|--------|
+| Get Rank Math SEO Meta (title, description, focus keyword, score) — any post type, incl. WooCommerce products | read |
+| Bulk Get Rank Math SEO Meta (up to 100 posts or products) | read |
+| Rank Math SEO Audit (missing title, description or focus keyword) | read |
+| Update Rank Math SEO Meta | write |
+| Get Rank Math Term SEO Meta (`product_cat`, `product_tag`, …) | read |
+| Update Rank Math Term SEO Meta | write |
 
 ### Elementor *(requires Elementor plugin)*
 | Ability | Access |
 |---------|--------|
-| List Elementor Pages | read |
-| Get Page Structure (element tree) | read |
-| Get Element Settings | read |
-| Find Element by type or content | read |
-| List Templates | read |
-| Update Element settings | write |
-| Add Widget to page | write |
-| Add Container / Section | write |
-| Remove Element | write |
+| List Elementor Pages / Templates | read |
+| Get Page Structure / Element Settings / Find Element | read |
+| Update Element, Add Widget, Add Container / Section, Remove Element | write |
+| Duplicate / Move Element, Copy Element Styles | write |
+| Get / Update Active Kit (global colors, fonts, layout) | read / write |
+| Get / Update Page Settings | read / write |
+| Get Widget Schema / Breakpoints | read |
+| Convert CSS to Elementor Settings | write |
+| Regenerate CSS | write |
 
-### WooCommerce *(requires WooCommerce plugin)*
-| Ability | Access |
-|---------|--------|
-| List / Get Products | read |
-| Create Product / Create Variation | write |
-| Update Product | write |
-| List Orders / Update Order Status | read / write |
-| Refund Order *(requires `manage_woocommerce`)* | write |
-| Create / List Coupons *(requires `manage_woocommerce`)* | write / read |
-| Create Order Note | write |
-| List Customers *(requires `manage_woocommerce`)* | read |
-| Sales Report | read |
-| Low-Stock Alerts | read |
-| Moderate Product Reviews | write |
-
-### Advanced Custom Fields *(requires ACF plugin)*
-| Ability | Access |
-|---------|--------|
-| List / Get Field Groups | read |
-| Create / Update / Delete Field Group | write |
-| Import Field Groups (JSON) | write |
-| List / Get Fields | read |
-| Create / Update / Delete / Duplicate Field | write |
-| Force Sync Fields | write |
-| Get / Get-All / Get Field Object (values) | read |
-| Update Deep / Bulk Update / Delete Value | write |
-| List Post Types / Taxonomies | read |
-| Create Custom Post Type / Taxonomy *(ACF 6.1+)* | write |
-| List / Create Options Page *(create needs ACF Pro)* | read / write |
-| Get / Update Option Value | read / write |
-
-> Value reads/writes accept a target of a post/page ID, `user_<id>`, `term_<id>`, or `options`, and enforce per-object capabilities (e.g. `edit_post`, `edit_user`, `manage_categories`, `manage_options`). Structural changes require `manage_options`.
+> 20 tools. `update-active-kit` and `regenerate-css` require `manage_options`; the rest require `edit_posts`. All writes run through `wsp_elementor_sanitize_settings()`.
 
 ### Ultimate Addons for Elementor *(requires UAE plugin)*
 | Ability | Access |
@@ -196,54 +268,85 @@ New: Direct file upload for media. wsp_upload_media (Upload Media) now accepts b
 | List UAE Widgets / Check Widget Usage | read |
 | Activate / Deactivate / Bulk Toggle Widgets | write |
 | List / Get Header, Footer & Blocks Templates | read |
-| Create / Duplicate / Update Template | write |
-| Trash / Restore Template | write |
-| Add Section / Add Column / Move Element | write |
-| Build Layout from JSON | write |
+| Create / Duplicate / Update / Trash / Restore Template | write |
+| Add Section / Add Column / Move Element / Build Layout from JSON | write |
 | Get UAE Settings / Theme Info / Extensions / Design Tokens | read |
 | Update UAE Settings / Design Tokens | write |
 
-> 45 tools in total, off by default and only registered when UAE is active. Structural and settings writes require `edit_posts`, `publish_posts`, or `manage_options`; all string inputs are sanitized with `wp_kses_post()`.
+> 45 tools, off by default. Writes require `edit_posts`, `publish_posts`, or `manage_options`.
+
+### WooCommerce *(requires WooCommerce plugin)*
+| Ability | Access |
+|---------|--------|
+| List Products *(search, status and missing-image filters)* / Get Product | read |
+| Create Product / Create Variation / Update Product | write |
+| List Orders / Update Order Status | read / write |
+| Refund Order *(requires `manage_woocommerce`)* | write |
+| Create / List Coupons *(requires `manage_woocommerce`)* | write / read |
+| Create Order Note | write |
+| List Customers *(requires `manage_woocommerce`)* | read |
+| Sales Report / Low-Stock Alerts | read |
+| Moderate Product Reviews | write |
+
+### Advanced Custom Fields *(requires ACF plugin)*
+| Ability | Access |
+|---------|--------|
+| List / Get Field Groups | read |
+| Create / Update / Delete / Import Field Group | write |
+| List / Get Fields | read |
+| Create / Update / Delete / Duplicate Field, Force Sync | write |
+| Get / Get-All / Get Field Object (values) | read |
+| Update Deep *(dot-notation)* / Bulk Update / Delete Value | write |
+| List Post Types / Taxonomies | read |
+| Create Custom Post Type / Taxonomy *(ACF 6.1+)* | write |
+| List / Create Options Page *(create needs ACF Pro)* | read / write |
+| Get / Update Option Value | read / write |
+
+> 27 tools. Value reads/writes accept a post/page ID, `user_<id>`, `term_<id>`, or `options` and enforce per-object capabilities. Structural changes require `manage_options`.
 
 ### Gravity Forms *(requires Gravity Forms plugin)*
 | Ability | Access |
 |---------|--------|
 | List / Get Forms | read |
-| Create / Update / Delete Form | write |
-| Update Form Settings | write |
+| Create / Update / Delete Form, Update Form Settings | write |
 | List / Get Entries | read |
 | Update / Delete Entry | write |
-| Get Notifications | read |
-| Create / Update / Delete Notification | write |
-| Get Confirmations | read |
-| Create / Update / Delete Confirmation | write |
+| Get / Create / Update / Delete Notifications | read / write |
+| Get / Create / Update / Delete Confirmations | read / write |
 
-> 18 tools in total. List Forms and Get Form are ON by default; all write tools are OFF by default. All callbacks require appropriate Gravity Forms capabilities (`gravityforms_edit_forms`, `gravityforms_create_form`, `gravityforms_delete_forms`, `gravityforms_view_entries`, `gravityforms_edit_entries`, `gravityforms_delete_entries`).
+> 18 tools. List Forms and Get Form are ON by default. Uses Gravity Forms' own capabilities.
 
----
+### Contact Form 7 *(requires Contact Form 7 plugin)*
+| Ability | Access |
+|---------|--------|
+| List / Get Forms | read |
+| Create / Update / Delete Form | write |
+| List / Get Entries *(requires Flamingo)* | read |
+| Validate Form | read |
+| Get Integrations (modules, reCAPTCHA status) | read |
+| Moderate Entry (spam / unspam / trash / untrash) | write |
 
-## 🚀 Quick Start
+> 10 tools. List Forms and Get Form are ON by default. Uses CF7's own capabilities; `get-integrations` requires `manage_options`.
 
-**Prerequisites:** WordPress 6.9+ (7.0.3 or 6.9.6+ recommended — see v2.6.7 notes), PHP 7.4+ — **that's it.** No companion plugin, no MCP Adapter, no Node.js for natively-supported clients (Cursor, Codex, Antigravity). Claude Desktop & OpenClaw use the `mcp-remote` bridge, which needs Node.js 18+.
+### WPForms *(requires WPForms Lite or Pro)*
+| Ability | Access |
+|---------|--------|
+| List / Get Forms, Describe Schema, Get Form Stats | read |
+| Create Form, Update Form Settings, Add / Update Field, Delete Form | write |
+| List / Get / Delete Entries *(WPForms Pro)* | read / write |
 
-1. Install & activate this plugin
-2. Go to **MCP > Settings** in wp-admin and enable the abilities you need
-3. Go to **MCP > Connection** and pick your client tab:
-   - **Claude (claude.ai, Desktop, or mobile):** enable the OAuth server on the **Claude Connectors** tab, then paste just the server URL into **Customize > Connectors > Add custom connector** and sign in with your WordPress account
-   - **Everything else (Cursor, Codex, Antigravity, OpenClaw, OpenCode):** use the Configuration Generator, then **Copy** or **Download** the snippet — the endpoint URL and credentials are already filled in — and paste it into your client's config (Cursor also gets a one-click **Connect Cursor Automatically** button)
-4. Reconnect / restart the client and start prompting your AI agent
-5. Review what your agent actually did under **MCP > Audit Log**, and check usage and response times under **MCP > Analytics**
-
-> **Upgrading from before v2.0?** As of v2.2 the legacy MCP-Adapter / Abilities-API path and the **MCP > Config Files** page have been removed. Re-create your connection using the native endpoint on **MCP > Connection**.
+> 12 tools. List Forms, Get Form, Describe Schema, and Get Form Stats are ON by default. Uses WPForms' own capabilities.
 
 ---
 
 ## 🏢 About WebSensePro
 
-Built by [WebSensePro](https://websensepro.com) — WordPress & Shopify agency from Queens, NY.
+Built by [WebSensePro](https://websensepro.com) — an AI-powered digital media agency delivering web development, WordPress, Shopify, SEO and AI automation for growing businesses, with offices in Denver, CO, Queens Village, NY and Karachi, Pakistan.
+
+**1,200+** projects delivered · **850+** websites launched · **500+** clients worldwide · **120+** AI automations deployed · **10+** years in digital services
 
 - 🏆 [Official Shopify Partner](https://www.shopify.com/partners/directory/partner/websensepro1)
-- 🎥 [140K+ YouTube Subscribers](https://m.youtube.com/websensepro)
+- 🎥 [150K+ YouTube Subscribers](https://m.youtube.com/websensepro)
 - 🤖 [Official n8n Creator](https://n8n.io/creators/websensepro/)
 - 📧 [info@websensepro.com](mailto:info@websensepro.com)
 

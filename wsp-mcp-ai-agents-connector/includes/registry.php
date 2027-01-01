@@ -77,11 +77,31 @@ function wsp_mcp_ability_registry() {
         'wsp/set-featured-image'    => array( 'label' => 'Set Featured Image',    'description' => 'Set an image as the featured image (thumbnail) for a post or page.',        'group' => 'Media', 'access' => 'write', 'default' => false ),
         // USERS
         'wsp/get-users'       => array( 'label' => 'Read Users',      'description' => 'List users with display name, email, and role.',             'group' => 'Users',    'access' => 'read',  'default' => false ),
+        'wsp/create-user'     => array( 'label' => 'Create User',     'description' => 'Create a new WordPress user account.',                       'group' => 'Users',    'access' => 'write', 'default' => false ),
+        'wsp/update-user'     => array( 'label' => 'Update User',     'description' => "Update a user's email, display name, role, or password.",    'group' => 'Users',    'access' => 'write', 'default' => false ),
         // SEARCH
-        'wsp/search'          => array( 'label' => 'Search Content',  'description' => 'Search posts and pages by keyword.',                         'group' => 'Search',   'access' => 'read',  'default' => true  ),
+        'wsp/search'          => array( 'label' => 'Search Content',  'description' => 'Search published content by keyword, with pagination.',                         'group' => 'Search',   'access' => 'read',  'default' => true  ),
         // SITE
         'wsp/get-site-info'   => array( 'label' => 'Read Site Info',  'description' => 'Return site name, URL, tagline, WP version, and language.', 'group' => 'Site',     'access' => 'read',  'default' => true  ),
         'wsp/get-plugins'     => array( 'label' => 'Read Plugins',    'description' => 'List all active plugins with name, version, and author.',    'group' => 'Site',     'access' => 'read',  'default' => false ),
+        'wsp/update-site-info'           => array( 'label' => 'Update Site Info',           'description' => 'Update the site title, tagline, and/or admin email.', 'group' => 'Site', 'access' => 'write', 'default' => false ),
+        'wsp/update-permalink-structure' => array( 'label' => 'Update Permalink Structure', 'description' => 'Change the site permalink structure.',                'group' => 'Site', 'access' => 'write', 'default' => false ),
+        'wsp/update-site-context'        => array( 'label' => 'Update Site Context',        'description' => 'Write the AGENTS.md / CHANGELOG.md shown on MCP > Context (replace, append or prepend; large files in chunks). Administrators only.', 'group' => 'Site', 'access' => 'write', 'default' => false ),
+        'wsp/activate-plugin'            => array( 'label' => 'Activate Plugin',            'description' => 'Activate an installed plugin by file path.',          'group' => 'Site', 'access' => 'write', 'default' => false ),
+        'wsp/deactivate-plugin'          => array( 'label' => 'Deactivate Plugin',          'description' => 'Deactivate an active plugin by file path.',           'group' => 'Site', 'access' => 'write', 'default' => false ),
+        'wsp/get-themes'   => array( 'label' => 'Read Themes',  'description' => 'List installed themes and which one is active.', 'group' => 'Themes', 'access' => 'read',  'default' => false ),
+        'wsp/switch-theme' => array( 'label' => 'Switch Theme', 'description' => 'Activate a different installed theme.',          'group' => 'Themes', 'access' => 'write', 'default' => false ),
+        'wsp/upload-theme'      => array( 'label' => 'Upload / Install Theme', 'description' => 'Install a theme the AI generated (or a theme .zip) and optionally activate it. Installs PHP code — administrators only.', 'group' => 'Themes', 'access' => 'write', 'default' => false ),
+        'wsp/get-theme-file'    => array( 'label' => 'Read Theme File',   'description' => 'List a theme\'s files or read a single theme file.', 'group' => 'Themes', 'access' => 'read',  'default' => false ),
+        'wsp/update-theme-file' => array( 'label' => 'Update Theme File', 'description' => 'Create or overwrite one theme file (syntax-checked, previous version backed up). Writes PHP code — administrators only.', 'group' => 'Themes', 'access' => 'write', 'default' => false ),
+        'wsp/upload-theme-chunk'=> array( 'label' => 'Upload Theme (chunked)', 'description' => 'Send a large theme .zip in several base64 pieces, then install it. Installs PHP code — administrators only.', 'group' => 'Themes', 'access' => 'write', 'default' => false ),
+        'wsp/get-mcp-diagnostics'=> array( 'label' => 'MCP Diagnostics', 'description' => 'Active sessions and recent rejected requests (auth, session, rate limit).', 'group' => 'Site', 'access' => 'read', 'default' => false ),
+        // CUSTOM POST TYPES
+        'wsp/get-post-types' => array( 'label' => 'Read Post Types',  'description' => 'List registered custom post types (excludes built-in Posts/Pages).', 'group' => 'Custom Post Types', 'access' => 'read',  'default' => false ),
+        'wsp/get-cpt-items'  => array( 'label' => 'Read CPT Items',   'description' => 'List items of a given custom post type.',                            'group' => 'Custom Post Types', 'access' => 'read',  'default' => false ),
+        'wsp/create-cpt-item'=> array( 'label' => 'Create CPT Item',  'description' => 'Create a new item of a given custom post type.',                     'group' => 'Custom Post Types', 'access' => 'write', 'default' => false ),
+        'wsp/update-cpt-item'=> array( 'label' => 'Update CPT Item',  'description' => 'Update an existing custom post type item by ID.',                    'group' => 'Custom Post Types', 'access' => 'write', 'default' => false ),
+        'wsp/delete-cpt-item'=> array( 'label' => 'Delete CPT Item',  'description' => 'Move a custom post type item to trash by ID.',                       'group' => 'Custom Post Types', 'access' => 'write', 'default' => false ),
         // MENUS
         'wsp/get-menus'            => array( 'label' => 'Read Menus',           'description' => 'List all navigation menus with item counts and assigned locations.', 'group' => 'Menus', 'access' => 'read',  'default' => false ),
         'wsp/get-menu-items'       => array( 'label' => 'Read Menu Items',      'description' => 'List the items inside a specific navigation menu.',                  'group' => 'Menus', 'access' => 'read',  'default' => false ),
@@ -92,32 +112,91 @@ function wsp_mcp_ability_registry() {
         'wsp/delete-menu-item'     => array( 'label' => 'Delete Menu Item',     'description' => 'Remove an item from a navigation menu.',                             'group' => 'Menus', 'access' => 'write', 'default' => false ),
         'wsp/get-menu-locations'   => array( 'label' => 'Read Menu Locations',  'description' => 'List theme menu locations and which menu is assigned to each.',     'group' => 'Menus', 'access' => 'read',  'default' => false ),
         'wsp/assign-menu-location' => array( 'label' => 'Assign Menu Location', 'description' => 'Assign (or unassign) a navigation menu to a theme location.',       'group' => 'Menus', 'access' => 'write', 'default' => false ),
+        // SITE EDITOR (block themes)
+        'wsp/get-global-styles'    => array( 'label' => 'Read Global Styles',   'description' => 'Read the site\'s Global Styles (theme.json settings and styles), optionally with the theme\'s style variations.', 'group' => 'Site Editor', 'access' => 'read',  'default' => false ),
+        'wsp/update-global-styles' => array( 'label' => 'Update Global Styles', 'description' => 'Change site-wide colors, typography, spacing, and block styles, or apply a theme style variation.',      'group' => 'Site Editor', 'access' => 'write', 'default' => false ),
+        'wsp/get-templates'        => array( 'label' => 'List Templates',       'description' => 'List block templates or template parts (header, footer, …) of the active theme.',                         'group' => 'Site Editor', 'access' => 'read',  'default' => false ),
+        'wsp/get-template'         => array( 'label' => 'Read Template',        'description' => 'Read one block template or template part with its full block markup.',                                   'group' => 'Site Editor', 'access' => 'read',  'default' => false ),
+        'wsp/create-template'      => array( 'label' => 'Create Template',      'description' => 'Create a new block template or template part for the active theme.',                                     'group' => 'Site Editor', 'access' => 'write', 'default' => false ),
+        'wsp/update-template'      => array( 'label' => 'Update Template',      'description' => 'Edit the title, content, or description of a block template or template part.',                          'group' => 'Site Editor', 'access' => 'write', 'default' => false ),
+        // WIDGETS & SIDEBARS (classic themes)
+        'wsp/get-sidebars'     => array( 'label' => 'Read Sidebars',     'description' => 'List widget areas (sidebars, footers) and the widgets in each.',                          'group' => 'Widgets', 'access' => 'read',  'default' => false ),
+        'wsp/update-sidebar'   => array( 'label' => 'Update Sidebar',    'description' => 'Set which widgets a widget area contains and in what order, or empty it.',               'group' => 'Widgets', 'access' => 'write', 'default' => false ),
+        'wsp/get-widget-types' => array( 'label' => 'Read Widget Types', 'description' => 'List the widget types available on the site.',                                            'group' => 'Widgets', 'access' => 'read',  'default' => false ),
+        'wsp/get-widgets'      => array( 'label' => 'Read Widgets',      'description' => 'List placed widgets with their settings.',                                                 'group' => 'Widgets', 'access' => 'read',  'default' => false ),
+        'wsp/get-widget'       => array( 'label' => 'Read Widget',       'description' => 'Read one widget with its settings and rendered HTML.',                                     'group' => 'Widgets', 'access' => 'read',  'default' => false ),
+        'wsp/create-widget'    => array( 'label' => 'Create Widget',     'description' => 'Add a new widget to a sidebar or footer area.',                                            'group' => 'Widgets', 'access' => 'write', 'default' => false ),
+        'wsp/update-widget'    => array( 'label' => 'Update Widget',     'description' => "Change a widget's settings, move it to another area, or reorder it.",                     'group' => 'Widgets', 'access' => 'write', 'default' => false ),
+        'wsp/delete-widget'    => array( 'label' => 'Delete Widget',     'description' => 'Remove a widget (move to inactive, or delete permanently).',                               'group' => 'Widgets', 'access' => 'write', 'default' => false ),
+        // REVISIONS
+        'wsp/get-revisions'    => array( 'label' => 'List Revisions',   'description' => 'List saved revisions of a post, page, or custom post type item.',                       'group' => 'Revisions', 'access' => 'read',  'default' => false ),
+        'wsp/get-revision'     => array( 'label' => 'Read Revision',    'description' => 'Read the full title, content, and excerpt of one revision next to the current version.', 'group' => 'Revisions', 'access' => 'read',  'default' => false ),
+        'wsp/restore-revision' => array( 'label' => 'Restore Revision', 'description' => 'Roll a post back to a chosen revision. The current version is kept as a new revision.', 'group' => 'Revisions', 'access' => 'write', 'default' => false ),
+        // POST META
+        'wsp/get-post-meta'    => array( 'label' => 'Read Post Meta',   'description' => 'Read one custom field (or all public custom fields) of a post, page, or custom post type item.', 'group' => 'Post Meta', 'access' => 'read',  'default' => false ),
+        'wsp/update-post-meta' => array( 'label' => 'Update Post Meta', 'description' => 'Create or change a custom field on a post. Protected (underscore) keys are refused.',            'group' => 'Post Meta', 'access' => 'write', 'default' => false ),
+        'wsp/delete-post-meta' => array( 'label' => 'Delete Post Meta', 'description' => 'Remove a custom field from a post. Protected (underscore) keys are refused.',                      'group' => 'Post Meta', 'access' => 'write', 'default' => false ),
+        // BLOCKS (GUTENBERG)
+        'wsp/list-blocks'        => array( 'label' => 'List Reusable Blocks', 'description' => 'List reusable blocks (synced / unsynced patterns saved in the editor).',                          'group' => 'Blocks', 'access' => 'read',  'default' => false ),
+        'wsp/get-block'          => array( 'label' => 'Read Reusable Block',  'description' => 'Read one reusable block with its markup and the posts that use it.',                        'group' => 'Blocks', 'access' => 'read',  'default' => false ),
+        'wsp/create-block'       => array( 'label' => 'Create Reusable Block','description' => 'Create a new reusable block from block markup.',                                              'group' => 'Blocks', 'access' => 'write', 'default' => false ),
+        'wsp/update-block'       => array( 'label' => 'Update Reusable Block','description' => 'Change the title, markup, status or sync mode of a reusable block (updates every post using it).', 'group' => 'Blocks', 'access' => 'write', 'default' => false ),
+        'wsp/delete-block'       => array( 'label' => 'Delete Reusable Block','description' => 'Trash (or permanently delete) a reusable block.',                                              'group' => 'Blocks', 'access' => 'write', 'default' => false ),
+        'wsp/list-patterns'      => array( 'label' => 'List Block Patterns',  'description' => 'List the block patterns registered by WordPress, the theme and plugins.',                   'group' => 'Blocks', 'access' => 'read',  'default' => false ),
+        'wsp/get-post-blocks'    => array( 'label' => 'Read Post Blocks',     'description' => 'Read the Gutenberg block tree of a post, page, or custom post type item.',                  'group' => 'Blocks', 'access' => 'read',  'default' => false ),
+        'wsp/update-post-blocks' => array( 'label' => 'Update Post Blocks',   'description' => 'Replace the block content of a post from a block tree or block markup.',                    'group' => 'Blocks', 'access' => 'write', 'default' => false ),
+        'wsp/list-block-types'   => array( 'label' => 'List Block Types',     'description' => 'List the registered block types (core and plugin blocks) and their attributes.',            'group' => 'Blocks', 'access' => 'read',  'default' => false ),
+        // REDIRECTS & 404 MANAGER
+        'wsp/list-redirects'  => array( 'label' => 'List Redirects',  'description' => 'List URL redirects (source, destination, 301/302, hit count).',                                                          'group' => 'Redirects & 404', 'access' => 'read',  'default' => false ),
+        'wsp/create-redirect' => array( 'label' => 'Create Redirect', 'description' => 'Create a 301 (permanent) or 302 (temporary) redirect from an old path to a new URL. Takes effect for all visitors.', 'group' => 'Redirects & 404', 'access' => 'write', 'default' => false ),
+        'wsp/delete-redirect' => array( 'label' => 'Delete Redirect', 'description' => 'Remove a redirect by ID.',                                                                                      'group' => 'Redirects & 404', 'access' => 'write', 'default' => false ),
+        'wsp/get-404-logs'    => array( 'label' => 'Read 404 Log',    'description' => 'Show recently hit missing URLs with hit counts and referrers. Turning this on also starts recording 404s (paths only, no IPs).', 'group' => 'Redirects & 404', 'access' => 'read',  'default' => false ),
+        'wsp/clear-404-logs'  => array( 'label' => 'Clear 404 Log',   'description' => 'Delete one or all recorded 404 entries.',                                                                       'group' => 'Redirects & 404', 'access' => 'write', 'default' => false ),
+        // SITE HEALTH, CRON & ERROR LOG
+        'wsp/get-site-health'   => array( 'label' => 'Read Site Health',  'description' => 'Run Site Health checks: status, performance and security recommendations, plus server/WordPress info.', 'group' => 'Site Health & Cron', 'access' => 'read',  'default' => false ),
+        'wsp/get-cron-events'   => array( 'label' => 'List Cron Events',  'description' => 'List scheduled background tasks (WP-Cron) with next run time and overdue status.',                   'group' => 'Site Health & Cron', 'access' => 'read',  'default' => false ),
+        'wsp/get-cron-event'    => array( 'label' => 'Inspect Cron Event', 'description' => 'Show every instance of one scheduled task and the code attached to it.',                           'group' => 'Site Health & Cron', 'access' => 'read',  'default' => false ),
+        'wsp/run-cron-event'    => array( 'label' => 'Run Cron Event',    'description' => 'Run an existing scheduled task immediately.',                                                       'group' => 'Site Health & Cron', 'access' => 'write', 'default' => false ),
+        'wsp/delete-cron-event' => array( 'label' => 'Unschedule Cron Event', 'description' => 'Remove a scheduled task (e.g. orphaned tasks left by deleted plugins).',                         'group' => 'Site Health & Cron', 'access' => 'write', 'default' => false ),
+        'wsp/get-error-log'     => array( 'label' => 'Read Error Log',    'description' => 'Read recent PHP / WordPress debug log lines, with secrets redacted.',                                'group' => 'Site Health & Cron', 'access' => 'read',  'default' => false ),
     );
 
     if ( wsp_yoast_is_active() ) {
         $abilities += array(
             // YOAST SEO
-            'wsp/yoast-get-seo'    => array( 'label' => 'Get Yoast SEO Meta',    'description' => 'Get Yoast SEO title, meta description, and focus keyphrase for a post or page.', 'group' => 'Yoast SEO', 'access' => 'read',  'default' => false ),
-            'wsp/yoast-update-seo' => array( 'label' => 'Update Yoast SEO Meta', 'description' => 'Update Yoast SEO title, meta description, and/or focus keyphrase for a post or page.', 'group' => 'Yoast SEO', 'access' => 'write', 'default' => false ),
+            'wsp/yoast-get-seo'          => array( 'label' => 'Get Yoast SEO Meta',           'description' => 'Get Yoast SEO title, meta description, and focus keyphrase for any post type including WooCommerce products.',                              'group' => 'Yoast SEO', 'access' => 'read',  'default' => false ),
+            'wsp/yoast-update-seo'       => array( 'label' => 'Update Yoast SEO Meta',        'description' => 'Update Yoast SEO title, meta description, and/or focus keyphrase for any post type including WooCommerce products.',                        'group' => 'Yoast SEO', 'access' => 'write', 'default' => false ),
+            'wsp/yoast-get-term-seo'     => array( 'label' => 'Get Yoast Term SEO Meta',      'description' => 'Get Yoast SEO title, meta description, and focus keyphrase for a taxonomy term (e.g. WooCommerce product_cat, product_tag, product_brand).', 'group' => 'Yoast SEO', 'access' => 'read',  'default' => false ),
+            'wsp/yoast-update-term-seo'  => array( 'label' => 'Update Yoast Term SEO Meta',   'description' => 'Update Yoast SEO meta for a taxonomy term (e.g. WooCommerce product_cat, product_tag, product_brand).',                                     'group' => 'Yoast SEO', 'access' => 'write', 'default' => false ),
         );
     }
 
     if ( wsp_rankmath_is_active() ) {
         $abilities += array(
             // RANK MATH SEO
-            'wsp/rankmath-get-seo'    => array( 'label' => 'Get Rank Math SEO Meta',    'description' => 'Get Rank Math SEO title, meta description, focus keyword, and SEO score for a post or page.', 'group' => 'Rank Math SEO', 'access' => 'read',  'default' => false ),
-            'wsp/rankmath-update-seo' => array( 'label' => 'Update Rank Math SEO Meta', 'description' => 'Update Rank Math SEO title, meta description, and/or focus keyword for a post or page.', 'group' => 'Rank Math SEO', 'access' => 'write', 'default' => false ),
+            'wsp/rankmath-get-seo'          => array( 'label' => 'Get Rank Math SEO Meta',          'description' => 'Get Rank Math SEO title, meta description, focus keyword, and SEO score for any post type including WooCommerce products.',                              'group' => 'Rank Math SEO', 'access' => 'read',  'default' => false ),
+            'wsp/rankmath-bulk-get-seo'     => array( 'label' => 'Bulk Get Rank Math SEO Meta',     'description' => 'Get Rank Math SEO data for up to 100 posts or products in one call.',                                                                                    'group' => 'Rank Math SEO', 'access' => 'read',  'default' => false ),
+            'wsp/rankmath-seo-audit'        => array( 'label' => 'Rank Math SEO Audit',             'description' => 'Find posts or products with no SEO title, meta description, or focus keyword set.',                                                                      'group' => 'Rank Math SEO', 'access' => 'read',  'default' => false ),
+            'wsp/rankmath-update-seo'       => array( 'label' => 'Update Rank Math SEO Meta',       'description' => 'Update Rank Math SEO title, meta description, and/or focus keyword for any post type including WooCommerce products.',                                   'group' => 'Rank Math SEO', 'access' => 'write', 'default' => false ),
+            'wsp/rankmath-get-term-seo'     => array( 'label' => 'Get Rank Math Term SEO Meta',     'description' => 'Get Rank Math SEO title, meta description, focus keyword, and SEO score for a taxonomy term (e.g. WooCommerce product_cat, product_tag, product_brand).','group' => 'Rank Math SEO', 'access' => 'read',  'default' => false ),
+            'wsp/rankmath-update-term-seo'  => array( 'label' => 'Update Rank Math Term SEO Meta',  'description' => 'Update Rank Math SEO meta for a taxonomy term (e.g. WooCommerce product_cat, product_tag, product_brand).',                                              'group' => 'Rank Math SEO', 'access' => 'write', 'default' => false ),
         );
     }
+
+    // v2.9.5: install / install-from-url / delete / update plugin (table: tools/admin-tool-defs.php)
+    $abilities += wsp_mcp_defs_registry_rows( wsp_mcp_plugin_admin_tool_defs(), 'Site' );
+
+    // v3.0.3: File Manager tools (table: tools/admin-tool-defs.php)
+    $abilities += wsp_mcp_defs_registry_rows( wsp_mcp_file_manager_tool_defs(), 'File Manager' );
 
     if ( class_exists( 'WooCommerce' ) ) {
         $abilities += array(
             // WOOCOMMERCE
-            'wsp/woo-get-products'        => array( 'label' => 'List WooCommerce Products',   'description' => 'List store products with filtering and pagination.', 'group' => 'WooCommerce', 'access' => 'read',  'default' => false ),
+            'wsp/woo-get-products'        => array( 'label' => 'List WooCommerce Products',   'description' => 'List store products with search, filters and pagination.', 'group' => 'WooCommerce', 'access' => 'read',  'default' => false ),
             'wsp/woo-get-product'         => array( 'label' => 'Get Single Product',          'description' => 'Get single product details by ID.',                  'group' => 'WooCommerce', 'access' => 'read',  'default' => false ),
             'wsp/woo-create-product'      => array( 'label' => 'Create WooCommerce Product',  'description' => 'Create a new simple or variable product in the store with auto-attributes.', 'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
             'wsp/woo-create-variation'    => array( 'label' => 'Create Product Variation',    'description' => 'Create a new product variation / variant.',          'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
-            'wsp/woo-update-product'      => array( 'label' => 'Update WooCommerce Product',  'description' => 'Update an existing product details (prices, stock, description).', 'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
+            'wsp/woo-update-product'      => array( 'label' => 'Update WooCommerce Product',  'description' => 'Update an existing product details (prices, stock, description, status, URL slug).', 'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
             'wsp/woo-list-orders'         => array( 'label' => 'List WooCommerce Orders',     'description' => 'List recent orders with status filtering.',          'group' => 'WooCommerce', 'access' => 'read',  'default' => false ),
             'wsp/woo-update-order-status' => array( 'label' => 'Update WooCommerce Order',    'description' => 'Update the status of an order.',                     'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
             'wsp/woo-refund-order'         => array( 'label' => 'Refund WooCommerce Order',    'description' => 'Create a full or partial refund for an order.',      'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
@@ -129,6 +208,8 @@ function wsp_mcp_ability_registry() {
             'wsp/woo-get-low-stock'       => array( 'label' => 'Get Low Stock Alerts',        'description' => 'Inspect and list products running low on stock.',    'group' => 'WooCommerce', 'access' => 'read',  'default' => false ),
             'wsp/woo-moderate-review'     => array( 'label' => 'Moderate Product Reviews',    'description' => 'Approve, spam, trash, or reply to product reviews.',  'group' => 'WooCommerce', 'access' => 'write', 'default' => false ),
         );
+        // v2.9.5: delete / categories / tags / attributes / settings / tax / shipping / gateways (table: tools/admin-tool-defs.php)
+        $abilities += wsp_mcp_defs_registry_rows( wsp_mcp_woo_admin_tool_defs(), 'WooCommerce' );
     }
 
     if ( wsp_elementor_is_active() ) {

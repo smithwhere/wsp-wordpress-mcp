@@ -77,13 +77,52 @@ function wsp_woo_set_product_attributes( $product, $attributes_input ) {
 // EXECUTE CALLBACKS
 // ---------------------------------------------
 
+/**
+ * posts_where filter: keep only products with no featured image set.
+ */
+function wsp_woo_where_missing_image( $where, $query ) {
+    global $wpdb;
+    if ( ! in_array( 'product', (array) $query->get( 'post_type' ), true ) ) {
+        return $where;
+    }
+    return $where . " AND NOT EXISTS (SELECT 1 FROM {$wpdb->postmeta} wsp_img WHERE wsp_img.post_id = {$wpdb->posts}.ID AND wsp_img.meta_key = '_thumbnail_id' AND wsp_img.meta_value NOT IN ('', '0'))";
+}
+
 function wsp_execute_woo_get_products( $input ) {
     $limit  = isset( $input['limit'] ) ? intval( $input['limit'] ) : 10;
+    if ( 0 === $limit || $limit < -1 ) {
+        $limit = 10; // -1 still means "all".
+    }
     $status = isset( $input['status'] ) ? sanitize_text_field( wp_unslash( $input['status'] ) ) : 'any';
+    $page  = isset( $input['page'] ) ? max( 1, intval( $input['page'] ) ) : 1;
+    $offset = isset( $input['offset'] ) ? max( 0, intval( $input['offset'] ) ) : null;
 
-    $products = wc_get_products( array( 'limit' => $limit, 'status' => $status ) );
+    $args = array(
+        'limit'    => $limit,
+        'status'   => $status,
+        // Newest first as before; ID breaks date ties so pages never overlap or skip.
+        'orderby'  => array( 'date' => 'DESC', 'ID' => 'DESC' ),
+        'paginate' => true,
+    );
+    $search = isset( $input['search'] ) ? sanitize_text_field( wp_unslash( $input['search'] ) ) : '';
+    if ( '' !== $search ) {
+        $args['s'] = $search;
+    }
+    $missing_image = wsp_woo_flag( $input, 'missing_image' );
+    if ( $missing_image ) {
+        add_filter( 'posts_where', 'wsp_woo_where_missing_image', 10, 2 );
+    }
+    // An explicit offset wins over page (WP_Query ignores "paged" when "offset" is set).
+    if ( null !== $offset ) {
+        $args['offset'] = $offset;
+    } else {
+        $args['page'] = $page;
+        $offset       = $limit > 0 ? ( $page - 1 ) * $limit : 0;
+    }
+
+    $query  = wc_get_products( $args );
     $result = array();
-    foreach ( $products as $p ) {
+    foreach ( $query->products as $p ) {
         $result[] = array(
             'id'            => $p->get_id(),
             'name'          => $p->get_name(),
@@ -92,9 +131,47 @@ function wsp_execute_woo_get_products( $input ) {
             'status'        => $p->get_status(),
             'sku'           => $p->get_sku(),
             'stock_status'  => $p->get_stock_status(),
+            'has_image'         => (bool) $p->get_image_id(),
+            'featured_image_id' => $p->get_image_id() ? (int) $p->get_image_id() : null,
         );
     }
-    return array( 'products' => $result, 'total' => count( $result ) );
+    $total    = (int) $query->total;
+    $count    = count( $result );
+    if ( 0 === $count && $offset > 0 ) {
+        // WP_Query skips the found-rows count when a page comes back empty, so a page past
+        // the end would report total 0. Ask for the real count with a one-item query.
+        $count_args = array_merge( $args, array( 'limit' => 1, 'return' => 'ids' ) );
+        unset( $count_args['offset'], $count_args['page'] );
+        $count_query = wc_get_products( $count_args );
+        $total = (int) $count_query->total;
+        if ( ! isset( $args['offset'] ) ) {
+            $query->max_num_pages = $limit > 0 ? (int) ceil( $total / $limit ) : 1;
+        }
+    }
+    if ( $missing_image ) {
+        remove_filter( 'posts_where', 'wsp_woo_where_missing_image', 10 );
+    }
+    $has_more = $limit > 0 && ( $offset + $count ) < $total;
+
+    $response = array(
+        'products'    => $result,
+        'total'       => $total,
+        'count'       => $count,
+        'limit'       => $limit,
+        'offset'      => $offset,
+        'has_more'    => $has_more,
+    );
+    if ( ! isset( $args['offset'] ) ) {
+        $response['page']        = $page;
+        $response['total_pages'] = $limit > 0 ? (int) $query->max_num_pages : 1;
+    }
+    if ( $has_more ) {
+        $response['next_offset'] = $offset + $count;
+        if ( isset( $response['page'] ) ) {
+            $response['next_page'] = $page + 1;
+        }
+    }
+    return $response;
 }
 
 function wsp_execute_woo_get_product( $input ) {
@@ -102,10 +179,18 @@ function wsp_execute_woo_get_product( $input ) {
     $p  = wc_get_product( $id );
     if ( ! $p ) return array( 'success' => false, 'error' => 'Product not found.' );
 
+    $image_id = (int) $p->get_image_id();
+    $gallery  = array_map( 'intval', $p->get_gallery_image_ids() );
+
     return array(
         'id'            => $p->get_id(),
         'name'          => $p->get_name(),
         'description'   => wp_strip_all_tags( $p->get_description() ),
+        'short_description' => wp_strip_all_tags( $p->get_short_description() ),
+        'has_image'          => (bool) $image_id,
+        'featured_image_id'  => $image_id ? $image_id : null,
+        'featured_image_url' => $image_id ? ( wp_get_attachment_url( $image_id ) ?: null ) : null,
+        'gallery_image_ids'  => array_values( $gallery ),
         'price'         => $p->get_price(),
         'regular_price' => $p->get_regular_price(),
         'sku'           => $p->get_sku(),
@@ -113,13 +198,50 @@ function wsp_execute_woo_get_product( $input ) {
     );
 }
 
+/**
+ * Validate a product `status` input.
+ *
+ * @param mixed $value Raw input value.
+ * @return string|WP_Error Clean status, or an error naming the allowed values.
+ */
+function wsp_woo_validate_product_status( $value ) {
+    $allowed = array( 'publish', 'draft', 'pending', 'private' );
+    $status  = is_string( $value ) ? strtolower( trim( $value ) ) : '';
+    if ( ! in_array( $status, $allowed, true ) ) {
+        return new WP_Error( 'invalid_status', 'Invalid status. Allowed values: ' . implode( ', ', $allowed ) . '.' );
+    }
+    return $status;
+}
+
+/**
+ * Validate a product `slug` input (the last part of the product URL).
+ *
+ * @param mixed $value Raw input value.
+ * @return string|WP_Error Sanitized slug, or an error when nothing usable is left.
+ */
+function wsp_woo_validate_product_slug( $value ) {
+    $slug = is_scalar( $value ) ? sanitize_title( wp_unslash( (string) $value ) ) : '';
+    if ( '' === $slug ) {
+        return new WP_Error( 'invalid_slug', 'Invalid slug. Use letters, numbers and hyphens, e.g. "blue-cotton-shirt".' );
+    }
+    return $slug;
+}
+
 function wsp_execute_woo_create_product( $input ) {
-    $name  = sanitize_text_field( wp_unslash( $input['name'] ) );
-    $price = sanitize_text_field( wp_unslash( $input['regular_price'] ) );
-    $desc  = isset( $input['description'] ) ? wp_kses_post( wp_unslash( $input['description'] ) ) : '';
-    $sku   = isset( $input['sku'] ) ? sanitize_text_field( wp_unslash( $input['sku'] ) ) : '';
-    $status = isset( $input['status'] ) ? sanitize_text_field( wp_unslash( $input['status'] ) ) : 'draft';
-    $type   = isset( $input['type'] ) ? sanitize_text_field( wp_unslash( $input['type'] ) ) : 'simple';
+    $name        = sanitize_text_field( wp_unslash( $input['name'] ) );
+    $price       = sanitize_text_field( wp_unslash( $input['regular_price'] ) );
+    $desc        = isset( $input['description'] ) ? wp_kses_post( wp_unslash( $input['description'] ) ) : '';
+    $short_desc  = isset( $input['short_description'] ) ? wp_kses_post( wp_unslash( $input['short_description'] ) ) : '';
+    $sku         = isset( $input['sku'] ) ? sanitize_text_field( wp_unslash( $input['sku'] ) ) : '';
+    $status      = isset( $input['status'] ) ? wsp_woo_validate_product_status( $input['status'] ) : 'draft';
+    if ( is_wp_error( $status ) ) return array( 'success' => false, 'error' => $status->get_error_message() );
+    $type        = isset( $input['type'] ) ? sanitize_text_field( wp_unslash( $input['type'] ) ) : 'simple';
+
+    $slug = null;
+    if ( isset( $input['slug'] ) ) {
+        $slug = wsp_woo_validate_product_slug( $input['slug'] );
+        if ( is_wp_error( $slug ) ) return array( 'success' => false, 'error' => $slug->get_error_message() );
+    }
 
     if ( 'variable' === $type ) {
         $p = new WC_Product_Variable();
@@ -129,7 +251,13 @@ function wsp_execute_woo_create_product( $input ) {
 
     $p->set_name( $name );
     $p->set_status( $status );
+    if ( null !== $slug ) {
+        $p->set_slug( $slug );
+    }
     $p->set_description( $desc );
+    if ( '' !== $short_desc ) {
+        $p->set_short_description( $short_desc );
+    }
 
     if ( 'variable' !== $type ) {
         $p->set_regular_price( $price );
@@ -140,10 +268,28 @@ function wsp_execute_woo_create_product( $input ) {
             $p->set_manage_stock( true );
             $p->set_stock_quantity( intval( $input['stock_qty'] ) );
         }
-    } else {
-        if ( ! empty( $input['attributes'] ) ) {
-            wsp_woo_set_product_attributes( $p, $input['attributes'] );
-        }
+    }
+
+    if ( ! empty( $input['attributes'] ) ) {
+        $attrs = wsp_woo_build_attributes( $input['attributes'], 'variable' === $type );
+        if ( is_string( $attrs ) ) return array( 'success' => false, 'error' => $attrs );
+        $p->set_attributes( $attrs );
+    }
+
+    $terms_err = wsp_woo_apply_product_terms( $p, $input );
+    if ( $terms_err ) return array( 'success' => false, 'error' => $terms_err );
+
+    // Resolve brands before saving so an unknown brand never leaves a half-created product.
+    $brand_ids = null;
+    if ( isset( $input['brands'] ) ) {
+        $brand_ids = wsp_woo_resolve_brand_ids( $input['brands'] );
+        if ( is_string( $brand_ids ) ) return array( 'success' => false, 'error' => $brand_ids );
+    }
+
+    if ( isset( $input['gallery_image_ids'] ) ) {
+        $gallery = wsp_woo_validate_gallery_ids( $input['gallery_image_ids'] );
+        if ( is_string( $gallery ) ) return array( 'success' => false, 'error' => $gallery );
+        $p->set_gallery_image_ids( $gallery );
     }
 
     if ( ! empty( $sku ) ) {
@@ -152,6 +298,14 @@ function wsp_execute_woo_create_product( $input ) {
 
     $product_id = $p->save();
     if ( ! $product_id ) return array( 'success' => false, 'error' => 'Could not save product.' );
+
+    if ( null !== $brand_ids ) {
+        // WC_Product has no brand setter; brands are plain terms on the product post.
+        $set = wp_set_object_terms( $product_id, $brand_ids, 'product_brand' );
+        if ( is_wp_error( $set ) ) {
+            return array( 'success' => false, 'error' => 'Product ' . $product_id . ' was created but the brand could not be set: ' . $set->get_error_message(), 'id' => $product_id );
+        }
+    }
 
     $image_id = false;
     if ( ! empty( $input['image_url'] ) ) {
@@ -168,8 +322,14 @@ function wsp_execute_woo_create_product( $input ) {
         'id'        => $product_id,
         'name'      => $name,
         'type'      => $type,
+        'status'    => get_post_status( $product_id ),
+        'slug'      => get_post_field( 'post_name', $product_id ),
         'price'     => $p->get_price(),
         'image_id'  => $image_id,
+        'categories' => $p->get_category_ids(),
+        'tags'       => $p->get_tag_ids(),
+        'brands'     => wsp_woo_product_brands( $product_id ),
+        'gallery_image_ids' => array_map( 'intval', $p->get_gallery_image_ids() ),
         'permalink' => get_permalink( $product_id )
     );
 }
@@ -230,7 +390,57 @@ function wsp_execute_woo_update_product( $input ) {
         return array( 'success' => false, 'error' => 'Product not found.' );
     }
 
+    // Validate status and slug first so a bad value fails before anything is changed.
+    $status = null;
+    if ( isset( $input['status'] ) ) {
+        $status = wsp_woo_validate_product_status( $input['status'] );
+        if ( is_wp_error( $status ) ) return array( 'success' => false, 'error' => $status->get_error_message() );
+        if ( $p->is_type( 'variation' ) && ! in_array( $status, array( 'publish', 'private' ), true ) ) {
+            return array( 'success' => false, 'error' => 'A variation can only be publish (enabled) or private (disabled).' );
+        }
+    }
+
+    $slug = null;
+    if ( isset( $input['slug'] ) ) {
+        if ( $p->is_type( 'variation' ) ) {
+            return array( 'success' => false, 'error' => 'A variation has no URL slug of its own. Change the slug of its parent product.' );
+        }
+        $slug = wsp_woo_validate_product_slug( $input['slug'] );
+        if ( is_wp_error( $slug ) ) return array( 'success' => false, 'error' => $slug->get_error_message() );
+    }
+
+    // Resolve brands first so an unknown brand fails before anything is changed.
+    $brand_ids = null;
+    if ( isset( $input['brands'] ) ) {
+        $brand_ids = wsp_woo_resolve_brand_ids( $input['brands'] );
+        if ( is_string( $brand_ids ) ) return array( 'success' => false, 'error' => $brand_ids );
+    }
+    $gallery = null;
+    if ( isset( $input['gallery_image_ids'] ) ) {
+        $gallery = wsp_woo_validate_gallery_ids( $input['gallery_image_ids'] );
+        if ( is_string( $gallery ) ) return array( 'success' => false, 'error' => $gallery );
+    }
+
     $updated = array();
+
+    if ( null !== $status ) {
+        $p->set_status( $status );
+        $updated['status'] = $status;
+    }
+
+    if ( null !== $slug ) {
+        if ( 'trash' === get_post_status( $id ) ) {
+            // WordPress restores the pre-trash slug from this meta, which would override the requested one.
+            delete_post_meta( $id, '_wp_desired_post_slug' );
+        }
+        $p->set_slug( $slug );
+        $updated['slug'] = $slug;
+    }
+
+    if ( null !== $gallery ) {
+        $p->set_gallery_image_ids( $gallery );
+        $updated['gallery_image_ids'] = $gallery;
+    }
 
     if ( isset( $input['name'] ) ) {
         $value = sanitize_text_field( wp_unslash( $input['name'] ) );
@@ -254,6 +464,12 @@ function wsp_execute_woo_update_product( $input ) {
         $value = wp_kses_post( wp_unslash( $input['description'] ) );
         $p->set_description( $value );
         $updated['description'] = $value;
+    }
+
+    if ( isset( $input['short_description'] ) ) {
+        $value = wp_kses_post( wp_unslash( $input['short_description'] ) );
+        $p->set_short_description( $value );
+        $updated['short_description'] = $value;
     }
 
     if ( isset( $input['sku'] ) ) {
@@ -282,10 +498,42 @@ function wsp_execute_woo_update_product( $input ) {
         }
     }
 
-    if ( ! empty( $updated ) ) {
-        $p->save();
-    } else {
+    if ( isset( $input['attributes'] ) ) {
+        $attrs = wsp_woo_build_attributes( $input['attributes'], $p->is_type( 'variable' ) );
+        if ( is_string( $attrs ) ) return array( 'success' => false, 'error' => $attrs );
+        $p->set_attributes( $attrs );
+        $updated['attributes'] = count( $attrs );
+    }
+
+    if ( isset( $input['categories'] ) || isset( $input['tags'] ) ) {
+        $terms_err = wsp_woo_apply_product_terms( $p, $input );
+        if ( $terms_err ) return array( 'success' => false, 'error' => $terms_err );
+        if ( isset( $input['categories'] ) ) $updated['categories'] = $p->get_category_ids();
+        if ( isset( $input['tags'] ) )       $updated['tags']       = $p->get_tag_ids();
+    }
+
+    if ( empty( $updated ) && null === $brand_ids ) {
         return array( 'success' => false, 'error' => 'No fields to update provided.' );
+    }
+    // Always save, even for a brands-only update, so WooCommerce clears its product caches.
+    $p->save();
+
+    if ( null !== $status ) {
+        // Report what was stored: WordPress turns publish into future when the product date is ahead.
+        $updated['status'] = get_post_status( $id );
+    }
+    if ( null !== $slug ) {
+        // WordPress adds -2, -3... when another product already uses the slug.
+        $updated['slug']      = get_post_field( 'post_name', $id );
+        $updated['permalink'] = get_permalink( $id );
+    }
+
+    if ( null !== $brand_ids ) {
+        $set = wp_set_object_terms( $id, $brand_ids, 'product_brand' );
+        if ( is_wp_error( $set ) ) {
+            return array( 'success' => false, 'error' => 'Could not set brands: ' . $set->get_error_message(), 'updated' => $updated );
+        }
+        $updated['brands'] = wsp_woo_product_brands( $id );
     }
 
     return array(

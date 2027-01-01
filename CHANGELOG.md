@@ -1,5 +1,8 @@
 # Changelog — WSP MCP - AI Agents Connector
 
+> **🚫 PROTECTED FILE:** These files should not be changed/deleted/touched on a PR from GitHub - PR changes should be only in `wsp-mcp-ai-agents-connector` folder.
+> (`AGENTS.md`, `CHANGELOG.md` and `HISTORY.md` are maintained by the maintainer on `main`, outside of contributor PRs.)
+
 > **AI Agents:** Read `AGENTS.md` → `CHANGELOG.md` → `HISTORY.md` in that order before touching any source file.
 > After every code change you **must** update `AGENTS.md` (if architecture/tools/hooks changed) and add an entry here.
 
@@ -7,6 +10,507 @@ All notable changes to this plugin are listed here. Ordered newest-first.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
+
+## [3.0.5] — 2026-12-28
+
+### Added
+- **Product `status` and `slug`** — `wsp_woo_update_product` sets `status` (publish|draft|pending|private; variations only publish|private) and the URL `slug` (refused for variations), returning the stored values and `permalink`. `wsp_woo_create_product` accepts `slug` and returns `status` and `slug`. (#89)
+- **Free call card** at the top of MCP > Settings (`wsp_mcp_render_call_cta()`), with a 20% holiday offer that switches itself off after `WSP_MCP_HOLIDAY_OFFER_ENDS` (2027-01-06 00:00 UTC). (#90)
+
+### Changed
+- **Review notice restyled and rewritten** — the headline shows the number of successful tool calls in the audit log (10 or more); animations respect reduced motion. (#90)
+
+### Fixed
+- `wsp_woo_create_product` stored an unknown `status` as is; it now returns an error. (#89)
+
+---
+
+## [3.0.4] — 2026-12-26
+
+### Added
+- **Muse tab on MCP > Connection** — a copyable chat prompt (Muse is set up by asking it in chat) and a separate copy box for the API key, which is kept out of the prompt so it only goes into Muse's credential field. Includes removal steps.
+- **`wsp_rankmath_bulk_get_seo`** (`wsp/rankmath-bulk-get-seo`, read, OFF, `edit_posts`) — SEO data for up to 100 posts/products in one call. Each ID is checked with `edit_post`; failures are listed in `errors`. (#84)
+- **`wsp_rankmath_seo_audit`** (`wsp/rankmath-seo-audit`, read, OFF) — catalog-wide counts plus a paginated list of items with no SEO title, meta description or focus keyword. Requires the post type's `edit_others_posts` and `edit_published_posts` (and `edit_private_posts` for private). (#84)
+- **`wsp_search` pagination** — `per_page` (default 10, max 100), `page` and `post_type`; returns `total_pages`, `has_more`, `next_page`. Results break ties by ID so pages don't overlap. (#84)
+- **WooCommerce product reads** — `wsp_woo_get_products` gains `search` and `missing_image`, and each row has `has_image` / `featured_image_id`. `wsp_woo_get_product` adds `short_description`, `has_image`, `featured_image_id`, `featured_image_url`, `gallery_image_ids`. (#86, #87)
+
+### Fixed
+- **"Post not found" from Rank Math / Yoast update tools** — the read tools return the ID as `post_id` but get/update only read `id`. All four get/update tools now accept either, and a call with no ID says so. (#85)
+- **`wsp_woo_get_products` ignored `search`** and returned the whole catalog. (#87)
+
+### Added (repo tooling — not part of the plugin zip)
+- **`docs/tools-list.md`** — generated list of all 291 tools (name, read/write, description) grouped by plugin integration, produced by `php bin/generate-tools-list.php`, which runs the real registration code against WordPress stubs with every integration forced active.
+- **Auto-regeneration hook:** `.claude/settings.json` + `.claude/hooks/regen-tools-list.sh` (Claude Code `PostToolUse`) rerun the generator whenever `registry.php` or a file in `includes/tools/` / `includes/abilities/` is edited, so the list can't drift. "How to add a NEW MCP tool" in `AGENTS.md` gains a step 5 for it.
+
+## [3.0.3] — 2026-12-02
+
+### Added
+- **File Manager tools (14, group "File Manager" 📁, all OFF by default)** — `includes/abilities/file-manager.php`, table `wsp_mcp_file_manager_tool_defs()` in `tools/admin-tool-defs.php`. Same feature set as the WP File Manager plugin (wordpress.org/plugins/wp-file-manager), built natively because that plugin exposes no PHP API (its features are an elFinder UI over admin-ajax with browser nonces). Works whether or not it is installed. Tools: `wsp_fm_list`, `wsp_fm_read_file`, `wsp_fm_get_info`, `wsp_fm_search` (reads, `manage_options`); `wsp_fm_create_folder`, `wsp_fm_write_file`, `wsp_fm_upload_from_url`, `wsp_fm_rename`, `wsp_fm_copy`, `wsp_fm_move`, `wsp_fm_delete`, `wsp_fm_restore`, `wsp_fm_zip`, `wsp_fm_unzip` (writes, `edit_plugins`, so core already denies them under `DISALLOW_FILE_EDIT`/`DISALLOW_FILE_MODS` and for non-super-admins on multisite). Scope is the whole install (ABSPATH).
+- **Safety model:** every path goes through `wsp_fm_resolve()` (traversal / hidden-segment / symlink-escape checks, rules re-applied to the symlink-resolved path). `wp-config.php`, `wp-admin/`, `wp-includes/`, `php.ini`, `web.config` and dotfiles are never reachable. Writes can't touch this plugin's own folder, root core files, or put executable extensions (incl. double extensions like `x.php.jpg`) under uploads/. PHP writes are syntax-checked, overwritten files backed up, deletes go to a restorable trash with a non-executable `.trash` suffix, and unzip validates every entry (zip-slip, links, limits, conflicts) before writing anything.
+- Option `wsp_mcp_fm_secret`: random per-site folder name under `uploads/wsp-mcp-file-trash/` and `uploads/wsp-mcp-file-backups/`, so backups can't be fetched over HTTP by guessing their path on servers that ignore `.htaccess`. Removed in `uninstall.php`; the trash/backup folders themselves are kept (user data).
+- **Tool count wording raised from "200+" to "300+"** in the plugin description, `readme.txt`, README and the sidebar promo card (306 tools with every integration active).
+
+### Changed
+- **Database queries hardened for Plugin Check (PR #75).** Table names in the audit log, OAuth store, session store and redirects / 404 manager are bound with `%i` (core 6.2+; plugin requires 6.9) instead of interpolated. Optional filters (audit log status/tool, redirect search, 404 log filters) are now single constant queries using `( %s = '' OR column = %s )`, so no SQL is concatenated and values stay bound. Analytics "all time" (days = 0) reads from `1970-01-01` through the same query as the windowed one. Plugin Check warnings 88 → 19, 0 errors. No behaviour change.
+- **`@` suppression removed** from `health.php` (`is_file`, `is_readable`, `fopen`) and `uae.php` (`json_decode`); the response guard still discards stray output on plugin endpoints.
+- **WordPress coding-standards logic fixes (PR #76).** Assignments out of conditions, Yoda conditions, strict `in_array()` in `uae.php`, no short ternaries, snake_case variables (`$cap_woo` / `$cap_admin` in `admin-tool-defs.php`), reserved-keyword parameter names renamed (`$default_value`, `$callback`, `$parent_post`), lonely `else { if }` → `elseif` in the ACF user-meta permission check. Registered tool list and input schemas are unchanged. Whitespace/formatting findings deliberately deferred to a separate PR.
+
+### Fixed
+- `readme.txt` 2.9.4 and 2.9.5 upgrade notices shortened under Plugin Check's 300-character limit.
+
+> **Convention going forward:** SQL in this plugin uses `%i` for table names and constant queries with bound filters — don't reintroduce interpolated table names or built-up WHERE strings with `phpcs:ignore` (Plugin Check ignores those comments).
+
+## [3.0.2] — 2026-11-26
+
+### Changed
+- **Tested up to WordPress 7.2** (`readme.txt` header; `README.md` badge and compatibility note).
+
+### Fixed
+- **Plugin Check error in `wsp_blocks_used_in()` (#74):** removed the explicit `suppress_filters => true` from `get_posts()` (already its default), so results are unchanged.
+
+## [3.0.1] — 2026-11-25
+
+### Added
+- **WooCommerce product brands (#69).** `brands` (IDs, slugs or names) on `wsp_woo_create_product` / `wsp_woo_update_product`; new `wsp_woo_get_product_brands` tool. Unknown brands error instead of being created; `[]` removes all.
+- **Product gallery images (#68).** `gallery_image_ids` on create/update via `WC_Product::set_gallery_image_ids()`; IDs validated as library images before saving.
+- **Pagination on `wsp_woo_get_products` (#70).** `page` / `offset` inputs; `total` is now the real match count; adds `count`, `has_more`, `total_pages`, `next_page` / `next_offset`.
+
+### Changed
+- **`wsp_upload_media_from_url` retries (#71).** Up to 3 attempts on 5xx/429/408 and connection errors; no retry on permanent errors (404); returns `retryable` / `attempts`.
+
+### Fixed
+- **`wsp_get_post` empty in ChatGPT (#73).** Result is now `{ success: true, data: {...} }` because a top-level `content` key clashed with the MCP result's `content`. Errors unchanged.
+
+## [3.0.0] — 2026-11-20
+
+### Security
+- **Missing authorization in WooCommerce tools (CVD VC-CVD-02069).** `wsp_woo_update_product`, `wsp_woo_list_orders`, `wsp_woo_update_order_status`, `wsp_woo_create_order_note`, `wsp_woo_report_sales` and `wsp_woo_moderate_review` registered with capability `edit_posts`, which the Contributor role holds, so a Contributor-level Application Password could read orders/sales and change products, orders and reviews. They now require `manage_woocommerce` (Shop Manager / Administrator). **Migration:** non-admin, non-Shop-Manager users lose access to these six tools.
+
+### Added
+- **`short_description` on `wsp_woo_create_product` / `wsp_woo_update_product` (#67, PR #66).** Sanitized with `wp_kses_post()` like `description`; create only sets it when non-empty.
+
+## [2.9.9] — 2026-11-18
+
+### Added
+- **Enable All / Disable All button on MCP > Settings (PR #65).** Global toggle above the groups; enabling asks for confirmation in a modal (it turns on write abilities), disabling does not. Client-side only until the form is saved.
+- **WooCommerce support for RankMath & Yoast SEO tools (#64).** Both `wsp_rankmath_get_seo` / `wsp_rankmath_update_seo` and `wsp_yoast_get_seo` / `wsp_yoast_update_seo` previously rejected any post type other than `post` and `page` with "only supported for posts and pages". The post-type restriction is removed — they now work on `product`, `product_variation`, and any other registered post type. Four new tools added (all OFF by default): `wsp_rankmath_get_term_seo` / `wsp_rankmath_update_term_seo` and `wsp_yoast_get_term_seo` / `wsp_yoast_update_term_seo` read and write RankMath / Yoast SEO meta for taxonomy terms (`product_cat`, `product_tag`, `product_brand`, etc.) using `get_term_meta` / `update_term_meta`; Yoast term tools use `WPSEO_Taxonomy_Meta` when available, with a direct term-meta fallback.
+
+## [2.9.8] — 2026-11-11
+
+### Fixed
+- **Scheduling posts, pages and CPT items (#60, PR #62).** `wsp_create_post` / `wsp_update_post` / `wsp_create_page` / `wsp_update_page` / `wsp_create_cpt_item` / `wsp_update_cpt_item` had no `date` input, so `status: "future"` was saved with the current time and WordPress published it immediately. They now take `date` (ISO 8601, site timezone unless an offset/`Z` is given) via the shared `wsp_mcp_apply_post_date()` helper in `guard.php`; `future` without a future date is rejected with `invalid_date` instead of going live; a non-string `date` is rejected with `invalid_date`; responses return the saved `status` and `date` (read back from the DB, not echoed from input).
+
+## [2.9.7] — 2026-10-29
+
+### Added
+- **ChatGPT tab** on MCP > Connection with step-by-step instructions and a walkthrough GIF; GIF added to the Claude Connectors tab (`assets/images/chatgpt-connect-steps.gif`, `claude-connect-steps.gif`).
+
+### Fixed
+- **OAuth discovery on hosts that 404 `/.well-known/`** (e.g. SiteGround Nginx): `protected_resource_metadata_url()` now points at `/wsp-mcp-oauth/protected-resource`, and both that and `/wsp-mcp-oauth/authorization-server` are served as aliases alongside the RFC paths.
+
+### Changed
+- `readme.txt` description lists WebSensePro's free SEO tools.
+
+## [2.9.6] — 2026-10-13
+
+### Security
+
+- Hardened authorization checks on post listing, Elementor, Ultimate Addons for Elementor and media-upload tools (object-level `edit_post` / `delete_post` guards; unpublished post listing limited to users who can edit them).
+
+### Fixed — session 403 loop, audit gaps, per-user rate limit, destructive theme overwrite
+
+- **Sessions no longer die when an OAuth token refreshes.** `WSP_MCP_Auth::fingerprint()` now hashes the
+  authenticated **user ID**, not the `Authorization` header, so a refreshed access token keeps its session.
+  A genuine session/user mismatch now returns **404** (not 403) with "Re-initialize", the only status MCP clients
+  recover from. Pre-existing sessions (old header-based fingerprints) get one 404 and re-initialize.
+- **Rejections are audit-logged** as tool `mcp:<reason>` (status denied, category Protocol): `auth_failed`,
+  `origin_blocked`, `session_expired`, `session_mismatch`, `rate_limited` (`WSP_MCP_Audit_Log::log_rejection()`).
+  Session create/reuse are deliberately not logged (would drown real tool calls in Analytics).
+- **Rate limit is per authenticated user** (120/60s), applied after auth. Failed authentication is throttled per IP
+  (30/60s) as a brute-force guard only. Claude's rotating egress IPs made the old per-IP bucket meaningless.
+- **Tool fatals no longer surface as Bad Gateway:** a shutdown guard around `tools/call` logs a PHP fatal and
+  answers with a JSON-RPC tool error.
+- **`wsp_upload_theme` with `overwrite` no longer wipes the theme:** a partial `files` map is merged into the
+  installed theme (new `replace_all=true` restores the clean-replace behaviour), the old folder is first copied to
+  `{slug}-backup-{timestamp}` (reported as `backup`), and the incoming PHP is pre-flighted (`token_get_all`
+  parse check + literal `require`/`include` targets must exist) before anything is swapped. `files` path only;
+  `data`/`url` zips are unchanged.
+- **`wsp_update_global_styles` returns an error** (`custom_css_not_allowed`) when `styles` contains a `css` key,
+  instead of reporting success while dropping it. The no-custom-CSS invariant is unchanged.
+- **New tools (all OFF by default):** `wsp_get_theme_file` (list/read), `wsp_update_theme_file` (one file;
+  parse-checked, previous version copied to `uploads/wsp-mcp-theme-backups/`), `wsp_upload_theme_chunk` (large
+  zips in base64 pieces, then installs via `wsp_upload_theme` `data`) — new `includes/abilities/theme-files.php`;
+  `wsp_get_mcp_diagnostics` (live sessions + rejection counts/recent rows; `includes/abilities/diagnostics.php`);
+  `wsp_woo_assign_product_tags` (bulk add/replace/remove tags on up to 200 products, creates missing tag names).
+- **`wsp_upload_theme` `data`:** the decoded zip is validated (ZipArchive CHECKCONS / PclZip) up front, so a truncated
+  base64 string gives a clear `invalid_zip` error instead of `PCLZIP_ERR_BAD_FORMAT`; time limit raised to 300s and
+  memory to the admin limit for large themes.
+- **`wsp_acf_update_option_value`** refuses repeater/flexible/gallery/clone fields on free ACF (`unsupported`) and no
+  longer `wp_unslash()`es the value.
+
+### Added — Site Context write tool `wsp_update_site_context` (`includes/context.php`)
+
+- Agents can now write the site's AGENTS.md / CHANGELOG.md over MCP instead of the admin pasting them into
+  MCP > Context. Inputs: `file` (agents|changelog), `content`, `mode` (replace|append|prepend), optional
+  `enable` (sets the Site Context switch). Large files go in chunks: first `replace`, then `append`.
+  Response carries `total_chars` + `sha256` so the agent can verify the upload.
+- Registry toggle `wsp/update-site-context` (group **Site**, OFF by default), capability `manage_options`.
+  Deliberately a normal `enable_key` tool, not tied to the Context switch's `active_callback`, so it can fill
+  an empty Context page.
+- `WSP_MCP_CONTEXT_MAX_CHARS` raised 50,000 → 300,000: a real-world AGENTS.md (~106 KB) didn't fit. The pushed
+  `initialize` head is unchanged (6,000 / 1,500 chars). The tool refuses over-limit writes instead of truncating;
+  the admin page's "Load from file" now warns instead of silently cutting the file.
+- `wsp_mcp_context_sanitize()` gained a `$trim` flag (default true); the tool passes false so chunk boundaries
+  that fall on whitespace/newlines are preserved.
+
+### Added — Revisions ability group (`includes/abilities/revisions.php` — new file)
+
+- `wsp_get_revisions`, `wsp_get_revision`, `wsp_restore_revision`: list a post's revisions, read one next
+  to the live version, and roll back to it. Built on `wp_get_post_revisions()` / `wp_get_post_revision()` /
+  `wp_restore_post_revision()`. OFF by default; new settings group **Revisions**.
+- Access is gated by the parent post's `edit_post` capability (object-level guard), not just `edit_posts`.
+  Restore keeps the previous live version as a new revision, so it is reversible.
+
+---
+
+### Added — Redirects & 404 Manager (`includes/seo/class-redirects.php`, `includes/abilities/redirects.php` — new files)
+
+- Tools `wsp_list_redirects`, `wsp_create_redirect`, `wsp_delete_redirect` (301/302), `wsp_get_404_logs`,
+  `wsp_clear_404_logs`. OFF by default; new settings group **Redirects & 404**; all `manage_options`.
+- First module with a front-end runtime: `template_redirect` applies stored redirects (exact path match) and,
+  only while `wsp/get-404-logs` is enabled, records 404s (aggregated per path, no IPs, query strings stripped,
+  capped, 30-day retention via daily cron `wsp_mcp_404_cleanup`).
+- New tables `wsp_mcp_redirects` and `wsp_mcp_404_log` with their own schema-version gate; removed in `uninstall.php`.
+- Safety: external destinations need `allow_external=true`; `/`, `/wp-admin`, `/wp-login.php`, `/wp-json`,
+  `/wp-cron.php`, `/xmlrpc.php` can't be sources; redirect loops refused.
+
+### Fixed — GMT timestamps mislabeled in Revisions and Blocks output
+
+- `wsp_get_revisions` / `wsp_get_revision` / Blocks `modified` formatted `post_modified_gmt` through
+  `mysql2date()`, which stamps the clock time with the *site* timezone offset. Now formatted as true UTC ISO 8601.
+
+### Added — Blocks (Gutenberg) ability group (`includes/abilities/blocks.php` — new file)
+
+- Nine tools: `wsp_list_blocks`, `wsp_get_block`, `wsp_create_block`, `wsp_update_block`, `wsp_delete_block`
+  (reusable `wp_block` posts), `wsp_list_patterns`, `wsp_list_block_types` (registry views), and
+  `wsp_get_post_blocks` / `wsp_update_post_blocks` (per-post block tree via `parse_blocks()` /
+  `serialize_blocks()`). OFF by default; new settings group **Blocks**. Named `wsp_*` per project convention.
+- Object-level guards on every write; block trees validated against registered block types with node/depth
+  limits; all markup passes `wp_kses_post()`. Delete trashes by default and reports posts still using the block.
+
+### Added — Post Meta ability group (`includes/abilities/post-meta.php` — new file)
+
+- `wsp_get_post_meta`, `wsp_update_post_meta`, `wsp_delete_post_meta` over `get_/update_/delete_post_meta()`.
+  OFF by default; new settings group **Post Meta**.
+- Security: object guard + per-key `edit_post_meta` / `delete_post_meta` caps; protected (underscore) keys are
+  refused and hidden, so Elementor data and other plugins' internals can't be read or rewritten; written
+  strings go through `wp_kses_post()`.
+## [2.9.5] — 2026-10-08
+
+### Added — Site Context: admin-written AGENTS.md + CHANGELOG.md delivered to agents first (`includes/context.php`, `includes/admin/context-page.php` — new files)
+
+- New **MCP > Context** page with an on/off switch (**off by default**) and two Markdown editors, AGENTS.md ("how this site works, rules for agents") and CHANGELOG.md ("what changed and why", newest first). Each editor shows a character/token estimate and can load text from a local `.md` file (client-side `FileReader`; nothing uploaded). Also linked from the Plugins-screen action links.
+- **Why:** a coding agent connecting to a site had to spend many tool calls (and tokens) discovering its structure. With Site Context on, the agent is handed that knowledge up front.
+- **How it's delivered:** (1) `initialize` returns `instructions` — the first 6,000 chars of AGENTS.md and the first 1,500 chars of the changelog, with a pointer to (2) new tool `wsp_get_site_context` (`file`: all|agents|changelog) returning the full text, and (3) MCP resources `wsp://context/agents.md` / `wsp://context/changelog.md` (`resources/list` / `resources/read`; previously `resources/list` was always empty). Nothing is advertised unless the switch is on **and** a document has content. Clients cache `initialize`, so agents must reconnect to see edits.
+- **Server:** tool specs gained an optional `active_callback` (used instead of `enable_key` so the tool has no Settings-page toggle of its own). Documents are stored plain (options `wsp_mcp_context_enabled|agents|changelog`, non-autoloaded), normalised + capped at 50,000 chars, never rendered as HTML; saving needs a nonce and `manage_options`. Options removed on uninstall.
+- **Security note:** the tool and `instructions` reach every authenticated client (including low-privilege Application Passwords), so the page warns admins not to store secrets in these documents.
+
+### Fixed — shipping zone `locations` were never saved
+
+- `wsp_woo_create_shipping_zone` and `wsp_woo_update_shipping_zone` returned `locations: []` and persisted nothing. Cause: they PUT `{"locations":[…]}` to the WooCommerce REST locations endpoint, which reads the raw JSON body as the list itself, so the wrapped payload was ignored. Locations now go through `WC_Shipping_Zone` (`clear_locations()` + `add_location()` + `save()`) after the zone has an ID, and the response (and `wsp_woo_get_shipping_zones`) re-reads the saved locations from the zone. Update replaces the list; `[]` clears it. Accepted forms unchanged: `"US"`, `"US:CA"`, `"postcode:90210"`, `"continent:EU"`, or `{code,type}`.
+
+### Fixed / Added — WooCommerce settings size, `_links` noise, tag + shipping-zone tools
+
+- **`wsp_woo_get_settings` no longer returns ~170,000 characters for `general`.** Select/multiselect `options` (every country, state, currency) are omitted by default; each such setting reports `options_count` instead. New params: `include_options` (bool, default false), `setting_id` (string) and `setting_ids` (array) to return only those settings — with `include_options=true` that returns options for just those settings. Every setting's `value` is always returned. Hard limit: if the response would exceed 50,000 characters with options, they are dropped and `truncated_options: true` (plus a `note`) is returned. Secrets stay masked. Unknown `setting_id`s are listed in `not_found` (error if none match).
+- **`_links` / `_embedded` removed from every `wsp_woo_*` response**: stripped centrally in `wsp_woo_rest()`, so tax classes/rates, shipping zones and methods, payment gateways, categories, tags and attributes are all clean. `wsp_woo_get_tax_classes` now returns only `slug` and `name` per class, and rates as `id, country, state, postcode, city, rate, name, priority, compound, shipping, class`.
+- **New tools:** `wsp_woo_update_product_tag` (name, slug, description); `wsp_woo_update_shipping_zone` (name, order, `locations` as `{code,type}` — provided locations **replace** the list, `[]` clears; zone 0 refused); `wsp_woo_delete_shipping_zone` (permanent; also removes the zone's methods and returns the zone name and `removed_methods`; zone 0 refused with a clear error).
+- Checklist additions: `docs/TESTING-woo-plugin-tools.md` → "Settings size / cleanup / zones".
+
+### Added — WooCommerce store management + plugin management (35 new tools; `woocommerce-catalog.php`, `woocommerce-store.php`, `plugins.php`, `tools/admin-tool-defs.php` — new files)
+
+- **Delete tools** (`wsp_woo_delete_product` / `_variation` / `_coupon` / `_category` / `_tag`): products, variations and coupons default to **trash**; `force=true` deletes permanently. Terms (category/tag) and the other `delete_*` tools below have no trash in WordPress/WooCommerce, so they **require `force=true`** and refuse otherwise. All return `id`, `name`, `trashed`, `permanent`.
+- **Taxonomies & attributes:** `wsp_woo_get_product_categories` / `create_` / `update_product_category` (name, slug, parent, description, image_id), `wsp_woo_get_product_tags` / `create_product_tag`, `wsp_woo_get_attributes` / `create_` / `update_` / `delete_attribute`, `wsp_woo_get_attribute_terms` / `create_` / `delete_attribute_term`.
+- **`wsp_woo_create_product` / `wsp_woo_update_product`** now accept `categories` (term IDs), `tags` (term IDs) and `attributes` for any product type — custom (`name` + `options`) or global (`attribute_id` / `taxonomy` + term names; missing terms are created), with `visible` and `variation` flags (`variation` defaults to true for variable products, false otherwise). Unknown term IDs are rejected before anything is saved. Previously attributes were variable-only and always variation-flagged.
+- **`wsp_create_category`** gained a `taxonomy` param (`category` default, or `product_cat`); the taxonomy's own `manage_terms` capability is checked.
+- **Settings / tax / shipping / gateways:** `wsp_woo_get_settings` / `update_settings` (groups general, products, tax, shipping, checkout, account, email), `wsp_woo_get_tax_classes` / `create_` / `update_` / `delete_tax_rate`, `wsp_woo_get_shipping_zones` / `create_shipping_zone` / `get_shipping_methods` / `add_` / `update_` / `delete_shipping_method`, `wsp_woo_get_payment_gateways` / `update_payment_gateway`. All go through WooCommerce's own `wc/v3` REST controllers via `rest_do_request()`, so validation and sanitization are WooCommerce's. Settings and gateway tools need `manage_options`; the rest `manage_woocommerce`.
+- **Secrets are never returned:** password-type fields and ids matching secret/token/key/webhook patterns are masked (`********`) in every response, and a masked value sent back in an update is ignored rather than written.
+- **Plugins:** `wsp_install_plugin` (wordpress.org slug, optional `activate`), `wsp_install_plugin_from_url` (https only), `wsp_delete_plugin` (must be deactivated; refuses this plugin), `wsp_update_plugin`. Core `Plugin_Upgrader` + `WP_Ajax_Upgrader_Skin`; capabilities `install_plugins` / `delete_plugins` / `update_plugins`; `DISALLOW_FILE_MODS` and filesystem-credential cases return a clear error. `wsp_get_plugins` now lists **all** installed plugins (`plugins`) with `active`, `update_available`, `new_version`; `active_plugins` / `total` keep their old meaning.
+- New tools return `{ success, data, error }`; WooCommerce-missing and capability failures come back in that envelope. All new tools are OFF by default; Woo tools register only when WooCommerce is active. One table (`admin-tool-defs.php`) drives both MCP registration and the admin-toggle registry.
+- Test checklist: `docs/TESTING-woo-plugin-tools.md`.
+
+---
+
+## [2.9.4] — 2026-10-06
+
+### Changed — version bump and tool count
+
+- Version bumped to **2.9.4** (plugin header, `WSP_MCP_VERSION`, `readme.txt` Stable tag, README badge).
+  The tool groups below were drafted under the working label `2.10.0`; they ship as 2.9.4.
+- Tool count wording raised from "190+" to **"200+"** in the plugin description, `readme.txt`, README and
+  the sidebar promo card (`promo-cards.php`).
+- Restored `AGENTS.md` and `CHANGELOG.md`, which PR #54's last commit had deleted from `main`, and added the
+  protected-file notice to both: they must not be changed, deleted or touched by a GitHub PR — PR changes
+  belong only in the `wsp-mcp-ai-agents-connector/` folder.
+
+### Added — Site Editor ability group: Global Styles + block templates (`includes/abilities/site-editor.php` — new file)
+
+- Six tools for block (Full Site Editing) themes, modelled on the equivalent Easy MCP AI tools:
+  `wsp_get_global_styles`, `wsp_update_global_styles`, `wsp_get_templates`, `wsp_get_template`,
+  `wsp_create_template`, `wsp_update_template`. All gated by `edit_theme_options` — the capability
+  WP core's own global-styles and templates REST controllers require — and all OFF by default.
+  New settings-page group **Site Editor** (🎨).
+- **Global Styles** read/write the active theme's `wp_global_styles` post (the user layer of
+  theme.json). `wsp_get_global_styles` returns the user customizations (`origin=user`, default) or
+  the merged effective values (`origin=merged`), and with `include_variations=true` lists the
+  theme's style variations with unique slugs and a `full` / `color` / `typography` scope.
+  `wsp_update_global_styles` deep-merges `settings` / `styles` fragments (objects merge, arrays
+  replace, `null` removes a key), or replaces them with `merge=false`, and can apply a variation via
+  `variation_slug` (full replaces, partial merges). Caches are flushed after saving.
+- **Templates** cover both `wp_template` and `wp_template_part` (`type` = `template` |
+  `template_part`), addressed by `theme-slug//slug` IDs. Listing supports `area` / `search` /
+  pagination. Updating a theme-file template that was never customized creates the database
+  override the Site Editor itself creates on first save; `create` refuses existing slugs.
+  Theme/area terms are set with `wp_set_object_terms()` because `wp_insert_post()` silently drops
+  `tax_input` unless the user can assign terms in `wp_theme`.
+- **Code-insertion guards:** `css` keys (custom CSS) are stripped from caller input, so custom CSS
+  cannot be set through MCP (any CSS an admin already saved in the Site Editor is preserved, not
+  wiped); callers without `unfiltered_html` also get `WP_Theme_JSON::remove_insecure_properties()`,
+  matching core. Template content goes through `wp_kses_post()` but is deliberately **not**
+  `wp_unslash()`ed: MCP args are decoded JSON (never slashed), and unslashing would corrupt
+  escaped JSON such as `<` inside block-comment attributes.
+
+### Added — Widgets & Sidebars ability group (`includes/abilities/widgets.php` — new file)
+
+- Eight tools for classic-theme widget areas, modelled on the equivalent Easy MCP AI tools:
+  `wsp_get_sidebars`, `wsp_update_sidebar`, `wsp_get_widget_types`, `wsp_get_widgets`,
+  `wsp_get_widget`, `wsp_create_widget`, `wsp_update_widget`, `wsp_delete_widget`. All gated by
+  `edit_theme_options` (Appearance > Widgets' capability) and OFF by default. New settings-page
+  group **Widgets** (🧱).
+- Works directly on core storage (`widget_{id_base}` options + `sidebars_widgets`) through each
+  widget's own `WP_Widget::update()`, so per-type sanitization runs exactly as in Appearance >
+  Widgets. `wsp_update_widget` merges `instance` over current settings and can move/reorder in the
+  same call; `wsp_delete_widget` moves to `wp_inactive_widgets` by default, `force=true` deletes
+  the instance permanently. `wsp_update_sidebar` sets an area's full contents/order — widgets it
+  drops go to `wp_inactive_widgets`, never deleted.
+- **No sidebar create/delete:** sidebars are registered in theme PHP on every load, so a runtime
+  create/delete couldn't persist (same reason the ACF delete-options-page tool was dropped).
+- **Guards:** only widget types that opt in via `show_instance_in_rest` (core's REST rule — some
+  third-party widgets keep API keys in their instance) can be read or written; others can still be
+  moved or deleted. Every string in a caller-supplied `instance` goes through `wp_kses_post()`
+  before `update()`, so `custom_html` / `text` / `block` widgets can't inject `<script>`, even for
+  admins with `unfiltered_html`. Block themes (no registered areas) get a `no_widget_areas` error
+  pointing at the template tools; `wsp_get_sidebars` returns an empty list with a hint instead.
+- **Plugin Check:** sidebar placement is read with a plugin helper, `wsp_widgets_get_sidebars()`
+  (raw `sidebars_widgets` option), not core's `wp_get_sidebars_widgets()`, which is `@access private`
+  and failed Plugin Check with nine `Generic.PHP.ForbiddenFunctions.Found` errors in `widgets.php`.
+
+### Added — Site Health, Cron & Error Log ability group (`includes/abilities/health.php` — new file)
+
+- Six diagnostics tools, modelled on the equivalent Easy MCP AI tools, all OFF by default. New
+  settings-page group **Site Health & Cron** (🩺).
+- `wsp_get_site_health` (`view_site_health_checks` — core's own meta capability) runs
+  `WP_Site_Health`'s direct tests (and, with `include_async=true`, the slow network tests via their
+  `async_direct_test` callbacks), passing each result through core's `site_status_test_result`
+  filter. Returns counts, tests sorted critical-first, skipped tests with a reason, and the
+  `WP_Debug_Data` Info sections with every core-private field left out (same set as "Copy site
+  info"), directory sizes omitted, secret-shaped values redacted, and 150 fields per section max.
+  Each test runs in its own `try/catch`, so one broken third-party test can't fail the report.
+- Cron: `wsp_get_cron_events` (list, filter, overdue / orphaned flags, registered schedules),
+  `wsp_get_cron_event` (every instance of a hook + the callbacks attached to it),
+  `wsp_run_cron_event` (runs an **existing** event now via `do_action_ref_array()`, like
+  wp-cron.php; captures and redacts output, catches `Throwable`), `wsp_delete_cron_event`
+  (unschedule one instance by `key`, or `all=true`). All `manage_options`, super admin on multisite.
+- `wsp_get_error_log` (`manage_options`, super admin on multisite) tails the last ≤2 MB of the PHP
+  `error_log` ini path or `wp-content/debug.log` — **never a caller-supplied path** — with
+  `lines` / `grep`, secret redaction, 2000-char line cap and a 64 KB response cap.
+- **Deliberately not included:** a "schedule new cron event" tool. Scheduling an arbitrary hook
+  with arbitrary args would let an agent fire any action in WordPress.
+- **Protects this plugin's own crons:** `wsp_delete_cron_event` refuses any `wsp_mcp_*` hook. Those
+  are only re-scheduled on activation / version change (`wsp_mcp_maybe_upgrade_db`), so unscheduling
+  one would silently stop session, audit-log or OAuth-token cleanup until the next upgrade.
+
+### Added — `wsp_upload_theme` (`includes/abilities/theme-upload.php` — new file)
+
+- **Fix during development — "tool has no handler":** the handler was first written into
+  `includes/abilities/themes.php`, which collided with the upstream `themes.php` added in 2.9.1
+  (`wsp_get_themes` / `wsp_switch_theme`). Merging 2.9.3 kept the upstream file, so
+  `wsp_execute_upload_theme()` no longer existed and `WSP_MCP_Server::do_tools_call()`'s
+  `is_callable()` check failed. The handler now lives in its own `theme-upload.php`, loaded right
+  after `themes.php`, and the tool sits in the existing **Themes** settings group beside
+  Read Themes / Switch Theme.
+
+- Installs a theme into `wp-content/themes`. Previously an agent could generate a theme but had no
+  way to get it installed — it had to be zipped and uploaded by hand. Three sources (exactly one):
+  `files` (relative path → text content, plus `slug` and optional base64 `binary_files` for
+  screenshot/fonts — the natural shape for an AI-generated theme; zipped server-side), `data`
+  (base64 .zip) or `url` (http(s) .zip via `download_url()` / `wp_safe_remote_get()`).
+  `overwrite=true` replaces an installed copy; `activate=true` switches to it (needs
+  `switch_themes`). New settings-page group **Themes** (🖌️). OFF by default.
+- Installs through core's `Theme_Upgrader` (the Appearance > Themes > Upload path), so core
+  validates the package, checks PHP/WP requirements, fetches a missing parent theme, and handles
+  replace + rollback.
+- **Guards:** gated by `install_themes` (denied by core under `DISALLOW_FILE_MODS` and for
+  non-super-admins on multisite). File paths are restricted to relative, non-hidden, traversal-free
+  paths with an extension allowlist; 1000 files / 20 MB max. Theme code itself is not filtered — a
+  theme is PHP by definition — so this tool carries the same trust level as core's theme upload
+  screen and should only be enabled for admin-connected clients.
+
+---
+
+## [2.9.3] — 2026-10-02
+
+### Added — Custom Post Type tools (PR #43)
+
+- Five tools in new `includes/abilities/cpt.php`, all OFF by default: `wsp_get_post_types`,
+  `wsp_get_cpt_items`, `wsp_create_cpt_item`, `wsp_update_cpt_item`, `wsp_delete_cpt_item` (trash).
+  Work with any public, non-built-in post type. Contributed by
+  [@dulaj44](https://github.com/dulaj44) in [#43](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/43).
+
+### Security — Object-level permission checks on the Custom Post Type tools
+
+As merged, the CPT tools only checked one broad capability per tool (the same class of bug fixed in
+2.7.1). Fixed before release:
+- Update/trash now use `wsp_mcp_guard_edit_post()` / `wsp_mcp_guard_delete_post()`, so a
+  Contributor can no longer edit or trash other users' items, and `wsp_mcp_guard_post_status()`
+  blocks publishing without the type's publish capability.
+- Create now requires the post type's own `create_posts` (and `publish_posts` to publish), so an
+  Author can no longer create items in types such as WooCommerce products.
+- Only public, non-built-in types are accepted, and the caller needs the type's own `edit_posts`.
+  Previously any registered type could be listed, including `user_request` (privacy requests, titled
+  with email addresses).
+- Listing drafts/pending/scheduled items shows only the caller's own unless they can edit others'.
+
+### Changed — Plain-language name, description and readme
+
+- Plugin name is now **WSP MCP - Free MCP Plugin for WordPress: Connect Claude, ChatGPT & AI Agents**
+  (plugin header and `readme.txt` title, kept identical). The description on the Plugins screen and
+  the readme short description now say what the plugin does for the user instead of how it works.
+- `readme.txt` description, installation and FAQ rewritten in plain language around the keyword
+  "free MCP plugin for WordPress": example prompts, a "What is MCP?" explainer, a simpler tool list
+  (now also listing Menus, Rank Math, Contact Form 7 and WPForms), and new FAQs on safety and on
+  reconnecting after enabling tools. Tags are now `mcp, ai, claude, chatgpt, ai agent`. The
+  changelog section is unchanged.
+- GitHub `README.md` rewritten to match: new title, plain-language intro with example prompts,
+  a ChatGPT connection note, a Custom Post Types tools table, and updated WebSensePro details.
+
+### Added — Quick links on the Plugins screen
+
+- New `includes/admin/plugin-links.php` adds **Settings | Connection | About Us** under the plugin
+  name (admins only).
+
+### Added — MCP > About Us page
+
+- New `includes/admin/about-page.php`: an **About Us** submenu directly below Analytics with
+  WebSensePro's description, stats, services, values, contact details and links, taken from
+  websensepro.com. Content is static (no external requests); websensepro.com links carry UTM
+  campaign `about_page`.
+
+### Removed — Website sync automation (repo dev tooling only; plugin unchanged)
+
+- Deleted `.github/workflows/sync-abilities.yml` and the `bin/` generators (`lib-abilities.php`,
+  `generate-abilities-md.php`, `patch-website.php`). wspmcp.com (formerly freewordpressmcp.com) is being rebuilt and its
+  tool list is no longer generated from `registry.php`, so pushes to `main` no longer open PRs on
+  the website repo. Dropped the now-unused `abilities.md` / `abilities.json` `.gitignore` entries
+  and the "Website sync automation" section of `AGENTS.md`.
+- Nothing in the shipped plugin zip changed — no version bump.
+
+---
+
+## [2.9.2] — 2026-09-28
+
+Released as "Minor updates".
+
+### Added — Review request notice
+
+- New `includes/admin/review-notice.php`: a notice on the **Plugins** screen and the four MCP pages
+  (Settings, Connection, Audit Log, Analytics) asking "Is WSP MCP
+  working for you? A review helps other people find it.", with **Leave a review** (links to the
+  WordPress.org review form), **Maybe later** (hides for 14 days) and **Don't show again**.
+- Only shown after the first successful AI tool call — never on activation, when nobody has an
+  opinion yet. `WSP_MCP_Server::do_tools_call()` records that moment once in option
+  `wsp_mcp_first_success`. Admins only (`manage_options`); dismissal is per user (user meta
+  `wsp_mcp_review_notice`), nonce-protected, and works without JavaScript.
+- Sites already in use before this update qualify immediately: if the option is missing, the notice
+  checks the audit log once for any past successful call and records it.
+- `uninstall.php` removes the new option and user meta.
+
+### Changed — Tool count on the promo card
+
+- Sidebar card now reads **190+ Tools Available** (was 170+); the registry has 196 abilities.
+
+---
+
+## [2.9.1] — 2026-09-28
+
+### Added — Users, Themes, Site settings, and Plugin activation abilities (PR #42)
+
+- Eight new tools, all OFF by default:
+  - Users: `wsp_create_user` (`create_users`) and `wsp_update_user` (`edit_users`).
+  - Site: `wsp_update_site_info` and `wsp_update_permalink_structure` (`manage_options`).
+  - Plugins: `wsp_activate_plugin` and `wsp_deactivate_plugin` (`activate_plugins`). `wsp_deactivate_plugin` refuses to deactivate this plugin.
+  - Themes (new `includes/abilities/themes.php`): `wsp_get_themes` and `wsp_switch_theme` (`switch_themes`).
+- Contributed by [@dulaj44](https://github.com/dulaj44) in [#42](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/42).
+
+### Removed — `wsp_delete_user`
+
+- PR #42 also added `wsp_delete_user`, but it failed in testing. Its callback (`wsp_execute_delete_user()`),
+  native-tool registration, and `wsp/delete-user` registry entry are removed, so the toggle no longer
+  appears under MCP > Settings > Users. Any saved toggle value for the old key is ignored.
+
+### Changed
+
+- Bumped `WSP_MCP_VERSION`, the plugin header, and `readme.txt` `Stable tag:` to 2.9.1. Updated
+  `README.md` (What's New + Available Abilities) and `readme.txt` (tools list, changelog, upgrade
+  notice) for the eight new tools.
+- Plugin home moved from freewordpressmcp.com to **wspmcp.com**. Updated the sidebar promo-card links
+  (`includes/admin/promo-cards.php` — Video Tutorials and Abilities Directory, UTM params unchanged),
+  the `readme.txt` description and links, `README.md`, and `AGENTS.md`. Past changelog entries still
+  name the old domain because that's what those releases shipped.
+
+---
+
+## [2.9.0] — 2026-09-17
+
+### Added — Navigation Menus ability group (`includes/abilities/menus.php` — new file)
+
+- Nine tools for reading and editing WordPress navigation menus: `wsp_get_menus`,
+  `wsp_get_menu_items`, `wsp_create_menu`, `wsp_delete_menu`, `wsp_add_menu_item`,
+  `wsp_update_menu_item`, `wsp_delete_menu_item`, `wsp_get_menu_locations`, and
+  `wsp_assign_menu_location`. All gated by `edit_theme_options` — the same capability WP core's
+  own menu editor and REST menus controller require. Menus are a site-wide structure with no
+  per-item ownership, so no additional object-level guard is needed. All nine are OFF by default.
+- `wsp_add_menu_item` accepts `type` of `custom` (needs `title` + `url`), `post`, `page`, or
+  `category` (needs `object_id`), plus optional `parent` and `order`. The `menu` argument on every
+  tool accepts an ID, slug, or name (via `wp_get_nav_menu_object()`).
+- Contributed by [@dulaj44](https://github.com/dulaj44) in [#41](https://github.com/bilalnaseer/wsp-wordpress-mcp/pull/41).
+
+### Added — `wsp_get_post` (`includes/abilities/posts.php`)
+
+- Reads one post by ID in any status (draft, pending, private, trash, …) and returns its full
+  `content` alongside title, URL, status, date, author, categories, tags, and excerpt. Closes
+  [#38](https://github.com/bilalnaseer/wsp-wordpress-mcp/issues/38): `wsp_update_post` could
+  already write to any post by ID, but `wsp_get_posts` is a published-only list with excerpts, so
+  there was no way to read a draft back before overwriting it.
+- Registered with the `edit_posts` primitive capability, then enforces the per-object `read_post`
+  meta capability inside the callback, so a Contributor cannot read another author's private or
+  draft post. OFF by default. Contributed by [@dulaj44](https://github.com/dulaj44).
+
+### Fixed
+
+- **`wsp_get_post` audit-log classification.** The not-found and permission-denied paths returned
+  a plain `array( 'success' => false, … )` instead of a `WP_Error`, so `do_tools_call()` in
+  `class-mcp-server.php` fell through to the success branch and recorded every denied read as
+  `STATUS_SUCCESS` in the Audit Log. They now return `WP_Error( 'not_found', … )` and
+  `WP_Error( 'forbidden', … )` like every other object-level guard in the plugin, so denials are
+  logged as `STATUS_DENIED` and surface correctly in **MCP > Audit Log** and **MCP > Analytics**.
+- **`wsp_add_menu_item` type/object mismatch.** With `type: page`, an `object_id` pointing at a
+  blog post (or vice versa) was accepted and silently stored under the object's real post type. The
+  resolved post type must now match the requested `type`, otherwise the tool returns
+  `object_id: page not found.` / `object_id: post not found.`
+
+### Changed
+
+- README and readme.txt now point to the updated full tutorial video.
 
 ## [2.8.0] — 2026-09-11
 

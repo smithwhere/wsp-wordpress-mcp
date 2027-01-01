@@ -1,133 +1,112 @@
-=== WSP MCP - WordPress MCP - Connect Claude, codex, antigravity or any other AI Agent ===
+=== WSP MCP - Free MCP Plugin for WordPress: Connect Claude, ChatGPT & AI Agents ===
 Contributors: bilalnaseer
-Tags: mcp, ai, claude, model context protocol, woocommerce
+Tags: mcp, ai, claude, chatgpt, ai agent
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 3.0.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Expose your WordPress site to AI agents (Claude, Cursor, and other MCP clients) through a built-in MCP server — no companion plugin required.
+Free MCP plugin for WordPress. Connect Claude, ChatGPT, Cursor or any AI agent and manage your site by chat. 300+ tools, no coding needed.
 
 == Description ==
 
-WSP MCP - AI Agents Connector turns your WordPress site into a Model Context Protocol (MCP) server. AI clients can read and edit posts, pages, categories, tags, media, comments, users, and (when installed) Yoast SEO meta and Elementor page content — all under granular, per-ability admin control.
- 
-The plugin ships its **own native MCP server**. You do not need the WordPress MCP Adapter or any companion plugin: activate, copy your connection details from **MCP > Connection**, and connect. WooCommerce tools (products, orders, refunds, coupons, customers, reports) are available when WooCommerce is active, Advanced Custom Fields tools (field groups, fields, values, post types, taxonomies, options pages) when ACF is active, Ultimate Addons for Elementor (UAE) tools (widgets, templates, layout building, and settings) when UAE is active, and Gravity Forms tools (forms, entries, notifications, and confirmations) when Gravity Forms is active.
- 
-Built and maintained by the [WebSensePro](https://websensepro.com/) team. For documentation, setup guides, and connection help, visit the plugin home at [freewordpressmcp.com](https://freewordpressmcp.com/).
+**WSP MCP is a free MCP plugin for WordPress.** It lets AI assistants like Claude, ChatGPT, Cursor, Codex and Antigravity work directly with your website. Ask in plain English and the AI does the work:
 
-= Video tutorial =
+* "Write a blog post about our summer sale and save it as a draft."
+* "Find every page missing a meta description and suggest one."
+* "Show me this week's WooCommerce orders and mark the shipped ones as completed."
+* "Add a Contact link to the main menu."
 
-https://youtu.be/1hGSUAdRxiU
+Everything is built in. You don't need another plugin, an account, or any coding. Install it, copy your connection details, paste them into your AI app, and start chatting.
 
-= Key features =
- 
-* Built-in MCP server over a single REST endpoint (Streamable HTTP, JSON-RPC 2.0) — no external dependency.
-* Per-ability on/off toggles in **MCP > Settings**; write abilities are off by default.
-* Two authentication methods: WordPress Application Passwords (HTTP Basic) or a plugin-generated API key (`Authorization: Bearer` or `X-WSP-MCP-API-Key`).
-* Live Configuration Generator on **MCP > Connection**: choose your AI tool and authentication method and get a ready-to-paste, correctly-formatted config snippet with a one-click copy button — nothing you type is sent to the server.
-* One-click automated connector on **MCP > Connection**: a **Download** button next to every snippet saves the exact config file with no copy-paste needed, and Cursor users get a **Connect Cursor Automatically** button that opens Cursor directly and adds the server for them — no config file to touch at all.
-* Capability checks on every tool — an AI client can only do what its authenticated user can do.
-* Full Audit Log in **MCP > Audit Log**: every tool call is recorded (tool name, time, user, IP, success/denied/error) in your own database — self-hosted, no external service, visible to administrators only.
-* Analytics & Performance Dashboard in **MCP > Analytics**: total requests, most-used tool, average response time, and error rate at a glance, plus a per-category usage breakdown and a recent-requests performance log — all computed from your own database.
-* Optional Yoast SEO and Elementor tools, shown only when those plugins are active.
- 
-= Complete tools list =
- 
-Every tool is individually toggleable in **MCP > Settings**, and all write tools are off by default.
- 
-**Core WordPress**
- 
-* Posts — read, create, update, delete
-* Pages — read, create, update, delete
-* Categories — list, create, update, delete
-* Tags — list, create, update, delete
-* Comments — read, approve, and delete
-* Media — read the media library
-* Users — read user data
-* Site info — read general site details
-* Plugins — list active plugins
-* Search — search across site content
- 
-**Yoast SEO** (requires Yoast SEO)
- 
-* Read SEO title, meta description, and focus keyphrase
-* Update SEO title, meta description, and focus keyphrase
- 
-**Elementor** (requires Elementor)
+You stay in control: every tool has its own on/off switch, anything that changes your site is **off until you turn it on**, and the AI can only do what its WordPress user is allowed to do.
 
-* Pages — list pages/posts built with Elementor
-* Page structure — read the full element tree of a page
-* Elements — get a single element's settings, or find elements by widget type or content
-* Templates — list saved templates from the library
-* Editing — add widgets, add layout containers/sections, update element settings, and remove elements
-* Code-bearing widget types (HTML, Shortcode, Code) are rejected and code-bearing settings (Custom CSS, Custom Attributes) are stripped; all text settings are sanitized with `wp_kses_post()`
- 
-**WooCommerce** (requires WooCommerce — financial and PII tools require the `manage_woocommerce` capability)
- 
-* Products — list, get, create, update
-* Product variations — create
-* Orders — list, update status
-* Refunds — process refunds
-* Coupons — create, list
-* Order notes — add order notes
-* Customers — read customer data
-* Sales report — read sales reporting
-* Low-stock alerts — read low-stock products
-* Reviews — moderate product reviews
- 
-**Advanced Custom Fields** (requires ACF — structural changes require `manage_options`; value tools enforce per-object capabilities)
- 
-* Field groups — list, get, create, update, delete, import
-* Fields — list, get, create, update, delete, duplicate, sync
-* Field values — get and set with dot-notation deep access, delete, get-all, bulk-update, and field object
-* Custom post types — manage
-* Taxonomies — manage
-* Options pages — manage
+Built and maintained by [WebSensePro](https://websensepro.com/). Guides and help: [wspmcp.com](https://wspmcp.com/).
 
-**Gravity Forms** (requires Gravity Forms — reads require `gravityforms_edit_forms` or `gravityforms_view_entries`; writes require form/entry-specific Gravity Forms caps)
+= More free tools from WebSensePro =
 
-* Forms — list (ON by default), get (ON by default), create, update, delete, update form settings
-* Entries — list, get, update (status, read/starred flags, field values), delete (trash or permanent)
-* Notifications — get, create, update, delete
-* Confirmations — get, create, update, delete
-* All 18 tools are off by default (except list-forms and get-form); only registered when Gravity Forms is active
+* [Free Local SEO Audit](https://freelocalseoaudit.com/): check how your business shows up in local search, completely free.
+* [SEO Schema Markup Generator](https://seoschemamarkup.com/): create structured data (schema markup) for your pages, completely free.
 
-**Ultimate Addons for Elementor** (requires UAE — structural and settings writes require `edit_posts`, `publish_posts`, or `manage_options`)
+= Watch: set it up in a few minutes =
 
-* Widgets — list, check usage, activate, deactivate, bulk toggle
-* Templates — list, get, create, duplicate, update, trash, restore Header/Footer/Blocks templates
-* Layout building — add sections, add columns, move elements, build layouts from JSON
-* Settings — get/update UAE settings, theme info, extensions, and design-system tokens
-* All 45 tools are off by default; string inputs are sanitized with `wp_kses_post()`
+https://youtu.be/kD2FSvL7EE0
 
-= Links =
- 
-* Plugin home & docs: [freewordpressmcp.com](https://freewordpressmcp.com/)
-* Built by: [WebSensePro](https://websensepro.com/)
+= What is MCP? =
+
+MCP (Model Context Protocol) is the standard way AI assistants connect to other apps. Think of it as a plug: once your WordPress site has an MCP plugin, any AI app that supports MCP can read and update your site, with your permission.
+
+= Why WSP MCP? =
+
+* **100% free.** Every feature and every tool, no paid version.
+* **Easy to connect.** A Connection page with ready-made setup for Claude, Cursor, Codex, Antigravity, OpenClaw and OpenCode, with copy and download buttons. Cursor users can connect in one click.
+* **Safe by default.** Only read-only tools are on when you install. You pick what else the AI can do.
+* **Teach the AI your site.** Write an AGENTS.md and CHANGELOG.md once; connected AIs read them first instead of exploring your whole site.
+* **See everything the AI did.** The Audit Log records every action: what, when, and by whom.
+* **Usage dashboard.** See how often the AI is used, which tools are most popular, and how fast they respond.
+* **Your data stays on your site.** Logs and stats are stored in your own database, never sent anywhere.
+
+= What your AI can do (300+ tools) =
+
+**WordPress basics**
+
+* Posts and pages: read, write, edit, delete
+* Categories and tags
+* Comments: read, approve, delete
+* Media library: browse, upload images, edit titles and alt text
+* Menus: create menus, add or reorder links, assign menu locations
+* Users: list, create, edit
+* Site settings: title, tagline, permalinks
+* Plugins and themes: list, activate, switch
+* Custom post types
+* File manager: browse, read, search, edit, upload, rename, copy, move, delete, zip and unzip files
+* Site-wide search
+
+**Works with your favorite plugins** (tools appear automatically when the plugin is installed)
+
+* **WooCommerce:** products, variations, orders, refunds, coupons, customers, sales reports, low-stock alerts, reviews
+* **Yoast SEO** and **Rank Math:** SEO titles, meta descriptions, focus keyphrases
+* **Elementor:** read and edit page layouts, widgets, global colors and page settings
+* **Ultimate Addons for Elementor:** widgets, header/footer templates, layouts
+* **Advanced Custom Fields:** field groups, fields, values, post types, options pages
+* **Gravity Forms**, **Contact Form 7** and **WPForms:** forms, entries, notifications
+
+For safety, the AI can't add raw code (HTML, JavaScript or CSS) to your pages, and sensitive store tools like refunds and customer data need a shop manager or administrator account.
 
 == Installation ==
 
-1. Upload the plugin to `/wp-content/plugins/` and activate it.
-2. Go to **MCP > Settings** and enable the abilities you want to expose.
-3. Go to **MCP > Connection** to copy your endpoint URL and API key (or use a WordPress Application Password).
-4. Add the connection to your MCP client (Claude Desktop config, or any HTTP MCP client / IDE).
+1. In WordPress, go to **Plugins > Add New**, search for "WSP MCP", then install and activate it.
+2. Open **MCP > Settings** and switch on the tools you want your AI to use.
+3. Open **MCP > Connection**, pick your AI app, and copy (or download) the setup it shows.
+4. Paste it into your AI app, then restart the app. Done. Ask it something about your site.
 
 == Frequently Asked Questions ==
 
-= Do I need the WordPress MCP Adapter plugin? =
+= Is this really a free MCP plugin for WordPress? =
 
-No. This plugin includes its own MCP server and connects directly. As of v2.2 the older MCP Adapter / Abilities-API compatibility path has been removed; connect using the native endpoint shown on **MCP > Connection**.
+Yes. WSP MCP is completely free and open source (GPL). Every tool, the Audit Log and the dashboard are included. No account, subscription or outside service is needed.
 
-= How does authentication work? =
+= Which AI apps work with it? =
 
-Use a WordPress Application Password (sent via HTTP Basic auth) or the plugin-generated API key shown on the Connection page. Either is validated on every request, and tool actions are limited by the authenticated user's capabilities.
+Claude (desktop, web and mobile), ChatGPT, Cursor, Codex, Google Antigravity, OpenClaw, OpenCode, and any other app that supports MCP.
 
-= Which AI clients are supported? =
+= Do I need any other plugin, like the WordPress MCP Adapter? =
 
-Any client that supports the Streamable HTTP MCP transport — Claude Desktop, MCP Inspector, IDEs, and scripts.
+No. Everything is built in.
+
+= Is it safe? =
+
+Tools that change your site are off until you turn them on, and the AI can only do what its WordPress user is allowed to do. You can see every action in **MCP > Audit Log**, and you can create a new connection key at any time to cut off old ones.
+
+= How does the AI log in to my site? =
+
+The Connection page gives you a private key to paste into your AI app. Advanced users can use a WordPress Application Password instead.
+
+= I turned on new tools but my AI doesn't see them. =
+
+AI apps load the tool list when they connect. Fully quit and reopen your AI app (not just a new chat) and the new tools will appear.
 
 = How do I connect WordPress with OpenClaw? =
 
@@ -148,6 +127,96 @@ Watch the step-by-step video tutorial:
 https://youtu.be/hxhjs3IUYQE
 
 == Changelog ==
+
+= 3.0.5 =
+* New: WooCommerce update product can set the status (publish, draft, pending or private) and the URL slug.
+* New: WooCommerce create product accepts a URL slug.
+* Fixed: WooCommerce create product saved an unknown status as is. It now returns an error.
+* Improved: redesigned review notice that shows how many tasks the AI has completed on your site.
+* New: a card on MCP > Settings to book a free call about ranking in AI Overview, with a holiday offer until January 5, 2027.
+
+= 3.0.4 =
+* New: Muse tab on MCP > Connection with a copyable setup prompt.
+* New: Search Content now supports pagination (page, per_page) and a post type filter, and returns total pages.
+* New: two Rank Math tools, off by default: read SEO data for up to 100 posts or products at once, and audit a whole post type for missing SEO titles, meta descriptions and focus keywords.
+* Fixed: the Rank Math and Yoast get/update SEO tools returned "Post not found" when an AI client sent the ID as post_id instead of id.
+* New: WooCommerce list products can search by keyword and show only products with no featured image.
+* New: WooCommerce product tools return featured image details; get product also returns gallery image IDs and the short description.
+
+= 3.0.3 =
+* New: File Manager tools (14). Browse, read, search, create, edit, upload, rename, copy, move, delete, restore, zip and unzip files in your WordPress install from your AI agent. All off by default and for administrators only.
+* Safety: wp-config.php, wp-admin, wp-includes, hidden files and server config are never reachable; executable files can't be written to uploads; PHP edits are syntax-checked; overwritten files are backed up; deletes go to a restorable trash; zips are checked before anything is extracted.
+* Improved: database queries are written so their safety is visible to Plugin Check. Table names are bound as identifiers and optional filters use fixed queries. Plugin Check warnings drop from 88 to 19. No change in behaviour.
+* Improved: code now follows WordPress coding standards for conditions, strict comparisons, naming and ternaries. No change in behaviour.
+* Improved: removed error-suppression operators from the error log and Ultimate Addons code.
+* Fixed: shortened the 2.9.4 and 2.9.5 upgrade notices to fit the 300 character limit.
+
+= 3.0.2 =
+* Tested up to WordPress 7.2.
+* Fixed: a Plugin Check error in the reusable blocks "used in" lookup. No change in behaviour.
+
+= 3.0.1 =
+* New: WooCommerce create and update product tools accept brands (IDs, slugs or names), and a new tool lists product brands.
+* New: WooCommerce create and update product tools accept gallery image IDs.
+* New: the WooCommerce list products tool supports page and offset pagination and returns the real total, has_more and next page details.
+* Improved: uploading media from a URL now retries temporary download failures (up to 3 attempts) and reports whether a failed call is safe to repeat.
+* Fixed: the Read Post tool now returns its result as success/data so ChatGPT no longer shows an empty response.
+
+= 3.0.0 =
+* Security: six WooCommerce tools (update product, list orders, update order status, add order note, sales report, moderate reviews) now require the manage_woocommerce capability instead of edit_posts, so Contributors can no longer use them. Only Shop Managers and Administrators can.
+* New: WooCommerce create and update product tools now support a short description.
+
+= 2.9.9 =
+* New: Enable All / Disable All button on MCP > Settings (asks for confirmation before enabling everything).
+* New: Yoast SEO and Rank Math tools now work on WooCommerce products and any other post type, not just posts and pages.
+* New: four tools (all off by default) to read and update Yoast and Rank Math SEO title, description and focus keyword for taxonomy terms such as product categories, tags and brands.
+
+= 2.9.8 =
+* Fixed: scheduling posts, pages and custom post type items. Create and update now accept a `date` (ISO 8601, in your site's timezone unless you add an offset or Z). Before, setting the status to "future" saved the current time and WordPress published the item immediately. A "future" status without a future date is now rejected with a clear error instead of going live, and responses report the status and date that were actually saved.
+
+= 2.9.7 =
+* New: ChatGPT tab on MCP > Connection with step-by-step instructions and a walkthrough GIF. The Claude Connectors tab also gets a walkthrough GIF.
+* Fixed: connecting ChatGPT and other OAuth clients on hosts that block `/.well-known/` at the web server (for example SiteGround). OAuth discovery is now also served from a non-`.well-known` address.
+
+= 2.9.6 =
+* Security: hardened authorization checks on post listing, Elementor, Ultimate Addons for Elementor and media upload tools. Update recommended.
+
+= 2.9.5 =
+* New: Site Context — a new MCP > Context page where you write AGENTS.md (how your site is built and the rules to follow) and CHANGELOG.md (what changed and why). Turn on "Enable Site Context" (off by default) and every connected AI reads them first, so it doesn't have to explore your whole site. This saves time and tokens. Also available through the `wsp_get_site_context` tool and as MCP resources. Reconnect your AI app after editing. Don't put passwords or keys in these documents.
+* New: Update Site Context (`wsp_update_site_context`) — lets your AI write or update AGENTS.md and CHANGELOG.md itself (replace, append, or add a new entry at the top). Large files can be sent in chunks. Each document can now hold up to 300,000 characters (was 50,000). Administrators only, OFF by default.
+* New: WooCommerce store management — 34 tools. Delete products, variations, coupons, categories and tags (products, variations and coupons go to the trash unless you ask for permanent deletion). Manage product categories, tags, global attributes and attribute terms. Read and update WooCommerce settings, tax classes and rates, shipping zones and methods, and payment gateways. Create and update products can now set categories, tags and attributes. Passwords, keys and tokens are always masked and never written back.
+* New: Plugin management — Install Plugin from WordPress.org (`wsp_install_plugin`), Install Plugin From URL (`wsp_install_plugin_from_url`, https .zip only), Delete Plugin (`wsp_delete_plugin`, must be deactivated first) and Update Plugin (`wsp_update_plugin`). They use WordPress's own installer and require the `install_plugins`, `delete_plugins` and `update_plugins` capabilities (administrators; respects DISALLOW_FILE_MODS).
+* Improved: Read Plugins (`wsp_get_plugins`) now lists every installed plugin with its active state and available update. Create Category (`wsp_create_category`) can also create WooCommerce product categories.
+* All new tools are OFF by default.
+
+= 2.9.4 =
+* New: Site Editor ability group for block (Full Site Editing) themes — six tools. Read Global Styles (`wsp_get_global_styles`) returns the site's theme.json customizations or the merged effective values, and can list the theme's style variations. Update Global Styles (`wsp_update_global_styles`) deep-merges new colors, typography, spacing and block styles, or applies a style variation. List / Read / Create / Update Template (`wsp_get_templates`, `wsp_get_template`, `wsp_create_template`, `wsp_update_template`) manage block templates and template parts (header, footer, …). All require `edit_theme_options` and are OFF by default. Custom CSS cannot be set through these tools, and template content is filtered with `wp_kses_post()`.
+* New: Widgets & Sidebars ability group for classic themes — eight tools. Read Sidebars, Read Widget Types, Read Widgets and Read Widget list widget areas, available widget types, placed widgets with their settings, and a single widget with its rendered HTML. Create Widget, Update Widget (change settings, move between areas, reorder) and Delete Widget (move to Inactive Widgets, or delete permanently) manage individual widgets; Update Sidebar sets which widgets an area holds and in what order. All require `edit_theme_options` and are OFF by default. Widget text is filtered with `wp_kses_post()`.
+* New: Site Health, Cron & Error Log ability group — six diagnostics tools. Read Site Health runs WordPress's Site Health checks and returns status, performance and security recommendations plus server and WordPress info (private fields such as database credentials are left out). List / Inspect / Run / Unschedule Cron Event manage existing scheduled background tasks; new tasks cannot be scheduled, and WSP MCP's own maintenance tasks cannot be removed. Read Error Log returns recent lines of the PHP / WordPress debug log with secrets redacted, and only ever reads that log file. Administrator-only (super admin on multisite) and OFF by default.
+* New: Upload / Install Theme (`wsp_upload_theme`) — installs a theme generated by your AI agent (sent as theme files) or a theme .zip (base64 or URL), optionally replacing an existing copy and activating it. Uses WordPress's own theme installer. Requires the `install_themes` capability (administrators; respects DISALLOW_FILE_MODS) and is OFF by default.
+
+= 2.9.3 =
+* New: 5 Custom Post Type tools — list your custom post types, and list, create, update and trash their items (works with any public custom post type, e.g. books, events, portfolio). Off by default.
+* New: About Us page under MCP.
+* New: Settings, Connection and About Us links under the plugin name on the Plugins screen.
+* Improved: clearer plugin name, description and readme.
+
+= 2.9.2 =
+* Minor updates.
+
+= 2.9.1 =
+* New: Create User and Update User tools. Create User auto-generates a password if none is supplied and defaults the role to subscriber; Update User edits email, display name, role, or password. Require `create_users` / `edit_users`. OFF by default.
+* New: Update Site Info (title, tagline, admin email) and Update Permalink Structure tools. Require `manage_options`. OFF by default.
+* New: Activate Plugin and Deactivate Plugin tools. Require `activate_plugins`. Deactivate Plugin refuses to deactivate this plugin, so the MCP connection cannot cut itself off. OFF by default.
+* New: Themes tool group — Read Themes and Switch Theme. Require `switch_themes`. OFF by default.
+* Changed: Plugin home and docs moved to wspmcp.com. The sidebar tutorial and abilities-directory links now point there.
+* Contributed by @dulaj44.
+
+= 2.9.0 =
+* New: Navigation Menus ability group — nine tools to list menus and their items, create and delete menus, add/update/remove menu items (custom links, posts, pages, categories), list theme menu locations, and assign or unassign a menu to a location. All require `edit_theme_options` (the same capability the WordPress menu editor needs) and are OFF by default. Contributed by @dulaj44.
+* New: Read Post tool (`wsp_get_post`) — fetch a single post by ID in any status (draft, pending, private, trash) with its full content, so an AI agent can review a draft before updating it. Requires `edit_posts` plus per-post read permission; a Contributor cannot read another author's private post. OFF by default. Contributed by @dulaj44 (closes #38).
+* Fixed: Permission-denied and not-found results from the new Read Post tool were being recorded as successful calls in the Audit Log; they are now logged as denied/error like every other tool.
+* Fixed: Add Menu Item now rejects an `object_id` whose post type does not match the requested `type` (e.g. `type: page` with a blog post ID) instead of silently storing it.
 
 = 2.8.0 =
 * New: One-click Claude Connector sign-in. The plugin now runs its own OAuth 2.1 authorization server, so you can connect Claude by pasting only the server URL into Customize > Connectors > Add custom connector — no config file, no API key, no request header. Claude sends you to this site's own login page; whoever clicks Allow connects as themselves, and Claude can then do only what that WordPress account is permitted to do. **Off by default** — enable it from MCP > Connection. The existing API key and Application Password methods are unchanged and do not require it.
@@ -250,6 +319,51 @@ https://youtu.be/hxhjs3IUYQE
 * Elementor abilities, modular architecture, auto config generator.
 
 == Upgrade Notice ==
+
+= 3.0.5 =
+WooCommerce AI tools can now set a product's status (publish, draft, pending, private) and URL slug.
+
+= 3.0.3 =
+Adds 14 File Manager tools (browse, edit, upload, zip and more), all off by default and admin-only. Plus database and coding-standards clean-up for Plugin Check.
+
+= 3.0.2 =
+Compatibility update: tested up to WordPress 7.2, and fixes a Plugin Check error.
+
+= 3.0.1 =
+Adds WooCommerce product brands, gallery images and pagination, retries for media uploads from a URL, and fixes the Read Post tool showing an empty result in ChatGPT.
+
+= 3.0.0 =
+Security update: WooCommerce order, sales and product-update tools now require the manage_woocommerce capability. Update recommended.
+
+= 2.9.9 =
+Adds SEO meta tools for WooCommerce products and taxonomy terms (Yoast, Rank Math) and an Enable All / Disable All button on the Settings page.
+
+= 2.9.8 =
+Fixes scheduled posts, pages and custom post type items being published immediately instead of at their scheduled date.
+
+= 2.9.7 =
+Adds a ChatGPT connection guide and fixes OAuth sign-in on hosts that block /.well-known/ (e.g. SiteGround).
+
+= 2.9.6 =
+Security update: hardened authorization checks. Update recommended.
+
+= 2.9.5 =
+Adds Site Context (MCP > Context, off by default), 34 WooCommerce store-management tools and 4 plugin-management tools. All new tools are OFF by default; enable them from MCP > Settings.
+
+= 2.9.4 =
+Adds Site Editor, Widgets & Sidebars, Site Health & Cron and theme-upload tools. All new tools are OFF by default; enable them from MCP > Settings.
+
+= 2.9.3 =
+Adds 5 Custom Post Type tools (off by default — enable them in MCP > Settings) and an About Us page. No action needed.
+
+= 2.9.2 =
+Minor updates. No action needed.
+
+= 2.9.1 =
+Adds eight tools for users, site settings, plugin activation, and themes. All new tools are OFF by default — enable them from MCP > Settings if you want them. No action needed otherwise.
+
+= 2.9.0 =
+Adds a Navigation Menus tool group (9 tools) and a single-post Read Post tool. All new tools are OFF by default — enable them from MCP > Settings if you want them. No action needed otherwise.
 
 = 2.8.0 =
 Adds one-click Claude Connector sign-in (OAuth), an Analytics dashboard, and a configuration generator. OAuth is OFF by default and must be enabled from MCP > Connection. No action needed if you connect with an API key or Application Password.
